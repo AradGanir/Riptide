@@ -1,0 +1,16 @@
+# IDE
+.idea/
+.vscode/
+
+# Build output
+cmake-build-*/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# macOS
+.DS_Store

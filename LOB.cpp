@@ -6,6 +6,10 @@
 
 #include <format>
 #include <list>
+#include <map>
+#include <functional>
+#include <numeric>
+#include <unordered_map>
 
 enum class OrderType {
     GoodTillCancel,
@@ -21,12 +25,12 @@ using Price = std::int32_t;
 using Quantity = std::uint32_t;
 using OrderId = std::uint64_t;
 
-struct LeveInfo {
+struct LevelInfo {
     Price price_;
     Quantity quantity_;
 };
 
-using LevelInfos = std::vector<LeveInfo>;
+using LevelInfos = std::vector<LevelInfo>;
 class OrderbookLevelInfos {
 public:
     OrderbookLevelInfos(const LevelInfos& bids, const LevelInfos& asks) : bids_(bids), asks_(asks) {}
@@ -55,6 +59,7 @@ public:
     Quantity GetInitialQuantity() const { return initialQuantity_;}
     Quantity GetRemainingQuantity() const { return remainingQuantity;}
     Quantity GetFilledQuantity() const { return GetRemainingQuantity() - GetInitialQuantity();}
+    bool IsFilled() const { return GetRemainingQuantity() == 0;}
 
     void Fill(Quantity quantity) {
         if (quantity > GetRemainingQuantity())
@@ -157,7 +162,7 @@ private:
             auto& [askPrice, asks] = *asks_.begin();
 
             if (bidPrice < askPrice) break;
-            while (bids.size() && asks.size()) {
+            while (!bids.size() && !asks.size()) {
                 auto& bid = bids.front();
                 auto& ask = asks.front();
 
@@ -165,12 +170,12 @@ private:
                 bid->Fill(quantity);
                 ask->Fill(quantity);
 
-                if (bid->isFilled()) {
+                if (bid->IsFilled()) {
                     bids.pop_front();
                     orders_.erase(bid->GetOrderId());
                 }
 
-                if (ask->isFilled()) {
+                if (ask->IsFilled()) {
                     asks.pop_front();
                     orders_.erase(ask->GetOrderId());
                 }
@@ -198,6 +203,70 @@ private:
         return trades;
     }
 
-    
+public:
+    Trades AddOrder(OrderPointer order) {
+        if (orders_.contains(order->GetOrderId())) return { };
+        if (order->GetOrderType() == OrderType::FillAndKill && !CanMatch(order->GetSide(), order->GetPrice())) { return {};}
+
+        OrderPointers::iterator iterator;
+
+        if (order->GetSide() == Side::Buy) {
+            auto& orders = bids_[order->GetPrice()];
+            orders.push_back(order);
+            iterator = std::next(orders.begin(), orders.size() - 1);
+        } else {
+            auto& orders = asks_[order->GetPrice()];
+            orders.push_back(order);
+            iterator = std::next(orders.begin(), orders.size() - 1);
+        }
+
+        orders_.insert({order->GetOrderId(), OrderEntry{order, iterator}});
+        return MatchOrders();
+    }
+
+    void CancelOrder(OrderId orderId) {
+        if (!orders_.contains(orderId)) return;
+
+        auto [order, orderIterator] = orders_.at(orderId);  // copies, not references
+        orders_.erase(orderId);
+
+        auto price = order->GetPrice();
+        if (order->GetSide() == Side::Sell) {
+            auto& orders = asks_.at(price);
+            orders.erase(orderIterator);
+            if (orders.empty()) asks_.erase(price);
+        } else {
+            auto& orders = bids_.at(price);
+            orders.erase(orderIterator);
+            if (orders.empty()) bids_.erase(price);
+        }
+    }
+
+    Trades MatchOrder(OrderModify order) {
+        if (!orders_.contains(order.GetOrderId())) return { };
+        const auto& [existingOrder, _] = orders_.at(order.GetOrderId());
+
+        CancelOrder(order.GetOrderId());
+        return AddOrder(order.ToOrderPointer(existingOrder->GetOrderType()));
+    }
+
+    std::size_t Size() const { return orders_.size();}
+
+    OrderbookLevelInfos GetOrderInfos() const {
+        LevelInfos bidInfos, askInfos;
+        bidInfos.reserve(bids_.size());
+        askInfos.reserve(asks_.size());
+
+        auto CreateLevelInfos = [](Price price, const OrderPointers& orders) {
+            return LevelInfo { price, std::accumulate(orders.begin(), orders.end(), (Quantity)0,
+                [](std::size_t runningSum, const OrderPointer& order)
+                { return runningSum + order->GetRemainingQuantity();})};
+        };
+
+        for (const auto& [price, orders] : bids_) bidInfos.push_back(CreateLevelInfos(price, orders));
+        for (const auto& [price, orders] : asks_) askInfos.push_back(CreateLevelInfos(price, orders));
+
+        return OrderbookLevelInfos { bidInfos, askInfos};
+    }
 };
 

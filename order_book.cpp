@@ -5,9 +5,10 @@
 #include "order_book.h"
 
 Trades OrderBook::addOrder(Order& order) {
-    Trades trades;
     if (orders.contains(order.id)) return {};
     // Attempt to match here
+    Trades trades = matchOrders(order);
+    if (order.remainingQuantity == 0) return trades;
 
 
     // Suppose you couldn't match. Then, leftover order must be added to resting book
@@ -63,4 +64,70 @@ bool OrderBook::cancelOrder(OrderId orderId) {
     return true;
 }
 
+Trades OrderBook::matchOrders(Order& incoming) {
+    Trades trades;
+    trades.reserve(orders.size()); // To make sure memory safe?
 
+    if (incoming.side == Side::Buy) {
+        while (true) {
+            if (asks.empty()) break;
+            auto& [askPrice, asksList] = *asks.begin();
+            if (incoming.price < askPrice) break;
+
+            while (incoming.remainingQuantity > 0 && !asksList.empty()) {
+                auto& ask = asksList.front();
+                Quantity qty = std::min(incoming.remainingQuantity, ask.remainingQuantity);
+
+                incoming.Fill(qty);
+                ask.Fill(qty);
+
+                Trade trade = {
+                    TradeInfo{ incoming.id, ask.price, qty},
+                    TradeInfo{ask.id, ask.price, qty},
+                };
+
+                if (ask.remainingQuantity == 0) {
+                    orders.erase(ask.id);
+                    asksList.pop_front();
+                }
+
+                trades.push_back(trade);
+
+
+
+            }
+
+            if (asksList.empty()) asks.erase(askPrice);
+            if (incoming.remainingQuantity == 0) {
+                break;
+            }
+        }
+    } else {
+        while (true) {
+            if (bids.empty()) break;
+            auto& [bidPrice, bidsList] = *bids.begin();
+            if (incoming.price > bidPrice) break;
+
+            while (incoming.remainingQuantity > 0 && !bidsList.empty()) {
+                auto& bid = bidsList.front();
+                Quantity qty = std::min(incoming.remainingQuantity, bid.remainingQuantity);
+                incoming.Fill(qty);
+                bid.Fill(qty);
+
+                Trade trade = {
+                    TradeInfo{ bid.id, bid.price, qty},
+                    TradeInfo{incoming.id, bid.price, qty},
+                };
+
+                if (bid.remainingQuantity == 0) {
+                    orders.erase(bid.id);
+                    bidsList.pop_front();
+                }
+                trades.push_back(trade);
+            }
+            if (bidsList.empty()) bids.erase(bidPrice);
+            if (incoming.remainingQuantity == 0) break;
+        }
+    }
+    return trades;
+}

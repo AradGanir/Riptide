@@ -4,6 +4,7 @@
 
 #ifndef RIPTIDE_TYPES_H
 #define RIPTIDE_TYPES_H
+#include <format>
 #include <list>
 #include <vector>
 
@@ -29,6 +30,13 @@ struct Order {
     Price price;
     Quantity initialQuantity;
     Quantity remainingQuantity;
+
+    void Fill(Quantity quantity) {
+        if (quantity > remainingQuantity) {
+            throw std::logic_error(std::format("Order ({}) cannot be filled for more than its remaining quantity ({}).", id, quantity));
+        }
+        remainingQuantity -= quantity;
+    }
 };
 
 using OrderList = std::list<Order>;

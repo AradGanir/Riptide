@@ -48,7 +48,7 @@ private:
         }
     }
 
-    Trades matchOrders();
+    Trades matchOrders(Order& incoming);
 
 
 };

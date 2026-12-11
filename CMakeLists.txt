@@ -6,4 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 add_executable(Riptide main.cpp
         LOB.cpp
         LOB.h
+        types.h
+        order_book.cpp
+        order_book.h
 )

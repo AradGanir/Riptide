@@ -4,8 +4,7 @@
 
 #ifndef RIPTIDE_TYPES_H
 #define RIPTIDE_TYPES_H
-#include <cstdint>
-#include <iosfwd>
+#include <list>
 
 
 using Price = std::int64_t;
@@ -31,11 +30,25 @@ struct Order {
     Quantity remainingQuantity;
 };
 
+using OrderList = std::list<Order>;
+
 struct TradeInfo {
     OrderId orderId;
     Price price;
     Quantity quantity;
 };
+
+class Trade {
+public:
+    Trade(const TradeInfo& bidTrade, const TradeInfo& askTrade) :
+        bidTrade { bidTrade },
+        askTrade { askTrade } {}
+private:
+    TradeInfo bidTrade;
+    TradeInfo askTrade;
+};
+
+using Trades = std::list<Trade>;
 
 
 

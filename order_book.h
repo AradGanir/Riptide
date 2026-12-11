@@ -9,22 +9,46 @@
 #include <map>
 
 class OrderBook {
-private:
-    std::map<Price, OrderList, std::greater<>> bids;
-    std::map<Price, OrderList, std::less<>> asks;
-
     struct OrderEntry {
         OrderList::iterator it;
     };
-    std::unordered_map<OrderId, OrderEntry> orders;
 public:
-    Trades addOrder(Order order);
+    Trades addOrder(Order& order);
     bool cancelOrder(OrderId orderId);
 
-    std::optional<Order> getBestBid();
-    std::optional<Order> getBestAsk();
+    const std::optional<Price> getBestBid() const {
+        if (bids.empty()) return std::nullopt;
+        return bids.begin()->first;
+    }
+    const std::optional<Price> getBestAsk() const {
+        if (asks.empty()) return std::nullopt;
+        return asks.begin()->first;
+    }
 
-    void printBook();
+    const void printBook();
+
+private:
+    std::map<Price, OrderList, std::greater<>> bids;
+    std::map<Price, OrderList, std::less<>> asks;
+    std::unordered_map<OrderId, OrderEntry> orders;
+
+    bool orderExists(OrderId orderId) const {
+        return orders.contains(orderId);
+    }
+
+    bool canMatch(Side side, Price price) const {
+        if (side == Side::Buy) {
+           if (asks.empty()) return false;
+            const auto& bestAsk = getBestAsk();
+            return price >= bestAsk;
+        } else {
+           if (bids.empty()) return false;
+            const auto& bestBid = getBestBid();
+            return price <= bestBid;
+        }
+    }
+
+    Trades matchOrders();
 
 
 };

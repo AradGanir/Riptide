@@ -5,6 +5,7 @@
 #ifndef RIPTIDE_TYPES_H
 #define RIPTIDE_TYPES_H
 #include <list>
+#include <vector>
 
 
 using Price = std::int64_t;
@@ -43,13 +44,20 @@ public:
     Trade(const TradeInfo& bidTrade, const TradeInfo& askTrade) :
         bidTrade { bidTrade },
         askTrade { askTrade } {}
+
+    const TradeInfo& GetBidTrade() const { return bidTrade;}
+    const TradeInfo& GetAskTrade() const { return askTrade;}
 private:
     TradeInfo bidTrade;
     TradeInfo askTrade;
 };
 
-using Trades = std::list<Trade>;
+using Trades = std::vector<Trade>;
 
+struct LevelInfo {
+    Price price;
+    Quantity quantity;
+};
 
 
 

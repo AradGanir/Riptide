@@ -5,7 +5,7 @@
 #include "order_book.h"
 
 Trades OrderBook::addOrder(Order& order) {
-    if (orders.contains(order.id)) return {};
+    if (orders.contains(order.id)) return { }; // How can i differentiate between reject + cancel?
     // Attempt to match here
     Trades trades = matchOrders(order);
     if (order.remainingQuantity == 0) return trades;
@@ -39,7 +39,7 @@ Trades OrderBook::addOrder(Order& order) {
 }
 
 
-bool OrderBook::cancelOrder(OrderId orderId) {
+bool OrderBook::cancelOrder(const OrderId orderId) {
     // boolean output refers to if the order exists?
     if (!orderExists(orderId)) return false;
     // Need to remove order from two places.
@@ -72,7 +72,10 @@ Trades OrderBook::matchOrders(Order& incoming) {
         while (true) {
             if (asks.empty()) break;
             auto& [askPrice, asksList] = *asks.begin();
-            if (incoming.price < askPrice) break;
+            if (incoming.orderType == OrderType::Limit) {
+                if (incoming.price < askPrice) break;
+            }
+
 
             while (incoming.remainingQuantity > 0 && !asksList.empty()) {
                 auto& ask = asksList.front();
@@ -106,7 +109,10 @@ Trades OrderBook::matchOrders(Order& incoming) {
         while (true) {
             if (bids.empty()) break;
             auto& [bidPrice, bidsList] = *bids.begin();
-            if (incoming.price > bidPrice) break;
+            if (incoming.orderType == OrderType::Limit) {
+                if (incoming.price > bidPrice) break;
+            }
+
 
             while (incoming.remainingQuantity > 0 && !bidsList.empty()) {
                 auto& bid = bidsList.front();
@@ -130,4 +136,9 @@ Trades OrderBook::matchOrders(Order& incoming) {
         }
     }
     return trades;
+}
+
+
+void OrderBook::printBook() {
+    
 }

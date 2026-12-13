@@ -231,3 +231,28 @@ TEST(OrderBookMatching, MarketOrderOnEmptyBookDoesNothing) {
     EXPECT_FALSE(book.getBestBid().has_value());
     EXPECT_FALSE(book.getBestAsk().has_value());
 }
+
+TEST(OrderBookMatching, MarketBuyIgnoresPrice) {
+    OrderBook book;
+    // Price = 0 against resting sell, got no trades. Trades should have a list
+    Order l1 = limit(1, Side::Sell, 100, 10);
+    Order m{2, Side::Buy,  OrderType::Market, 0, 10, 10};
+    book.addOrder(l1);
+    Trades trades = book.addOrder(m);
+
+    ASSERT_EQ(trades.size(), 1u);
+    expectTrade(trades[0],2, 1, 100, 10);
+    EXPECT_FALSE(book.getBestAsk().has_value());
+}
+
+TEST(OrderBookMatching, MarketSellIgnoresPrice) {
+    OrderBook book;
+    Order b = limit(1, Side::Buy, 100, 10);
+    Order m{2, Side::Sell, OrderType::Market, 999, 10, 10};
+    book.addOrder(b);
+    Trades trades = book.addOrder(m);
+
+    ASSERT_EQ(trades.size(), 1u);
+    expectTrade(trades[0], 1, 2, 100, 10);    // fills at the resting bid
+    EXPECT_FALSE(book.getBestBid().has_value());
+}

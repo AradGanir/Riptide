@@ -25,7 +25,7 @@ public:
         return asks.begin()->first;
     }
 
-    const void printBook();
+    static void printBook();
 
 private:
     std::map<Price, OrderList, std::greater<>> bids;

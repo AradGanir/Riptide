@@ -68,5 +68,18 @@ struct LevelInfo {
 };
 
 
+enum class OrderError {
+    DuplicateId,
+};
+
+template<typename T>
+struct OrderResult {
+    T value;
+    std::optional<OrderError> Error;
+
+    bool ok() const { return !Error.has_value(); }
+};
+
+
 
 #endif //RIPTIDE_TYPES_H

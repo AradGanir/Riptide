@@ -9,18 +9,14 @@
 #include <map>
 
 
-template<typename T>
-struct Result {
-    T value;
-    bool ok;
-};
+
 
 class OrderBook {
     struct OrderEntry {
         OrderList::iterator it;
     };
 public:
-    Result<Trades> addOrder(Order& order);
+    OrderResult<Trades> addOrder(Order& order);
     bool cancelOrder(OrderId orderId);
 
     const std::optional<Price> getBestBid() const {

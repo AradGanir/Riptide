@@ -6,12 +6,12 @@
 #include <iostream>
 #include <ranges>
 
-Result<Trades> OrderBook::addOrder(Order& order) {
+OrderResult<Trades> OrderBook::addOrder(Order& order) {
     Trades trades;
-    if (orders.contains(order.id)) return {trades,false}; // How can i differentiate between reject + cancel?
+    if (orders.contains(order.id)) return {trades,OrderError::DuplicateId}; // How can i differentiate between reject + cancel?
     // Attempt to match here
     trades = matchOrders(order);
-    if (order.remainingQuantity == 0) return {trades, true};
+    if (order.remainingQuantity == 0) return {trades, std::nullopt};
 
 
     // Suppose you couldn't match. Then, leftover order must be added to resting book
@@ -20,7 +20,7 @@ Result<Trades> OrderBook::addOrder(Order& order) {
 
     // Market orders must never be recorded in resting
     if (order.orderType == OrderType::Market) {
-        return {trades, true};
+        return {trades, std::nullopt};
     }
 
     // Init an iterator
@@ -40,7 +40,7 @@ Result<Trades> OrderBook::addOrder(Order& order) {
 
     // once order in price, add it to resting order list
     orders.insert({order.id, OrderEntry{iterator}});
-    return {trades, true};
+    return {trades, std::nullopt};
 }
 
 

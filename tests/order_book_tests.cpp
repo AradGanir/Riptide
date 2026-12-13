@@ -77,7 +77,7 @@ TEST(OrderBookMatching, NoCrossMeansNoTrade) {
     Order a = limit(1, Side::Sell, 100, 10);
     Order b = limit(2, Side::Buy, 99, 10);
     book.addOrder(a);
-    Trades trades = book.addOrder(b);
+    Trades trades = book.addOrder(b).value;
 
     EXPECT_TRUE(trades.empty());
     EXPECT_EQ(book.getBestBid(), 99);
@@ -89,7 +89,7 @@ TEST(OrderBookMatching, ExactFillEmptiesBook) {
     Order a = limit(1, Side::Sell, 100, 10);
     Order b = limit(2, Side::Buy, 100, 10);
     book.addOrder(a);
-    Trades trades = book.addOrder(b);
+    Trades trades = book.addOrder(b).value;
 
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 2, 1, 100, 10);
@@ -104,7 +104,7 @@ TEST(OrderBookMatching, FillsAtRestingPrice) {
     Order a = limit(1, Side::Sell, 100, 10);
     Order b = limit(2, Side::Buy, 105, 10);   // willing to pay more
     book.addOrder(a);
-    Trades trades = book.addOrder(b);
+    Trades trades = book.addOrder(b).value;
 
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 2, 1, 100, 10);    // trades at the ask, not 105
@@ -115,7 +115,7 @@ TEST(OrderBookMatching, IncomingSellFillsAtRestingBid) {
     Order b = limit(1, Side::Buy, 100, 10);
     Order a = limit(2, Side::Sell, 95, 10);
     book.addOrder(b);
-    Trades trades = book.addOrder(a);
+    Trades trades = book.addOrder(a).value;
 
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 1, 2, 100, 10);
@@ -126,7 +126,7 @@ TEST(OrderBookMatching, PartialFillOfIncomingRestsLeftover) {
     Order a = limit(1, Side::Sell, 100, 10);
     Order b = limit(2, Side::Buy, 100, 15);
     book.addOrder(a);
-    Trades trades = book.addOrder(b);
+    Trades trades = book.addOrder(b).value;
 
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 2, 1, 100, 10);
@@ -135,7 +135,7 @@ TEST(OrderBookMatching, PartialFillOfIncomingRestsLeftover) {
 
     // Prove exactly 5 rested: a sell of 5 clears it.
     Order a2 = limit(3, Side::Sell, 100, 5);
-    trades = book.addOrder(a2);
+    trades = book.addOrder(a2).value;
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 2, 3, 100, 5);
     EXPECT_FALSE(book.getBestBid().has_value());
@@ -148,12 +148,12 @@ TEST(OrderBookMatching, PartialFillOfRestingOrderKeepsIt) {
     Order b2 = limit(3, Side::Buy, 100, 6);
     book.addOrder(a);
 
-    Trades trades = book.addOrder(b1);
+    Trades trades = book.addOrder(b1).value;
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 2, 1, 100, 4);
     EXPECT_EQ(book.getBestAsk(), 100);        // 6 left on the ask
 
-    trades = book.addOrder(b2);
+    trades = book.addOrder(b2).value;
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 3, 1, 100, 6);
     EXPECT_FALSE(book.getBestAsk().has_value());
@@ -166,7 +166,7 @@ TEST(OrderBookMatching, TimePriorityWithinLevel) {
     Order b = limit(3, Side::Buy, 100, 10);
     book.addOrder(a1);
     book.addOrder(a2);
-    Trades trades = book.addOrder(b);
+    Trades trades = book.addOrder(b).value;
 
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 3, 1, 100, 10);    // first in, first filled
@@ -181,7 +181,7 @@ TEST(OrderBookMatching, WalksMultipleLevels) {
     Order b = limit(3, Side::Buy, 101, 15);
     book.addOrder(a1);
     book.addOrder(a2);
-    Trades trades = book.addOrder(b);
+    Trades trades = book.addOrder(b).value;
 
     ASSERT_EQ(trades.size(), 2u);
     expectTrade(trades[0], 3, 1, 100, 10);    // best price first
@@ -197,7 +197,7 @@ TEST(OrderBookMatching, StopsAtLimitPrice) {
     Order b = limit(3, Side::Buy, 101, 15);
     book.addOrder(a1);
     book.addOrder(a2);
-    Trades trades = book.addOrder(b);
+    Trades trades = book.addOrder(b).value;
 
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 3, 1, 100, 10);
@@ -212,7 +212,7 @@ TEST(OrderBookMatching, MarketOrderWalksAndNeverRests) {
     Order m = market(3, Side::Buy, 25);       // more than the book has
     book.addOrder(a1);
     book.addOrder(a2);
-    Trades trades = book.addOrder(m);
+    Trades trades = book.addOrder(m).value;
 
     ASSERT_EQ(trades.size(), 2u);
     expectTrade(trades[0], 3, 1, 100, 10);
@@ -225,7 +225,7 @@ TEST(OrderBookMatching, MarketOrderWalksAndNeverRests) {
 TEST(OrderBookMatching, MarketOrderOnEmptyBookDoesNothing) {
     OrderBook book;
     Order m = market(1, Side::Sell, 10);
-    Trades trades = book.addOrder(m);
+    Trades trades = book.addOrder(m).value;
 
     EXPECT_TRUE(trades.empty());
     EXPECT_FALSE(book.getBestBid().has_value());
@@ -238,7 +238,7 @@ TEST(OrderBookMatching, MarketBuyIgnoresPrice) {
     Order l1 = limit(1, Side::Sell, 100, 10);
     Order m{2, Side::Buy,  OrderType::Market, 0, 10, 10};
     book.addOrder(l1);
-    Trades trades = book.addOrder(m);
+    Trades trades = book.addOrder(m).value;
 
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0],2, 1, 100, 10);
@@ -250,7 +250,7 @@ TEST(OrderBookMatching, MarketSellIgnoresPrice) {
     Order b = limit(1, Side::Buy, 100, 10);
     Order m{2, Side::Sell, OrderType::Market, 999, 10, 10};
     book.addOrder(b);
-    Trades trades = book.addOrder(m);
+    Trades trades = book.addOrder(m).value;
 
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 1, 2, 100, 10);    // fills at the resting bid

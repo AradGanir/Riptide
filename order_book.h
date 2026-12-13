@@ -35,8 +35,8 @@ public:
     void printBook() const;
 
 private:
-    std::map<Price, OrderList, std::greater<>> bids;
-    std::map<Price, OrderList, std::less<>> asks;
+    std::map<Price, LevelInfo, std::greater<>> bids;
+    std::map<Price, LevelInfo, std::less<>> asks;
     std::unordered_map<OrderId, OrderEntry> orders;
 
     bool orderExists(OrderId orderId) const {

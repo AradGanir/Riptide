@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 4.2)
 project(Riptide)
 
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Catch memory bugs and undefined behaviour in Debug builds only (slows the program down)
+add_compile_options($<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+add_link_options($<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 
 add_executable(Riptide main.cpp
         types.h

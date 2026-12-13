@@ -63,8 +63,8 @@ private:
 using Trades = std::vector<Trade>;
 
 struct LevelInfo {
-    Price price;
     Quantity quantity;
+    OrderList orderList;
 };
 
 

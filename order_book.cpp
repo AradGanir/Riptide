@@ -11,7 +11,7 @@ Result<Trades> OrderBook::addOrder(Order& order) {
     if (orders.contains(order.id)) return {trades,false}; // How can i differentiate between reject + cancel?
     // Attempt to match here
     trades = matchOrders(order);
-    if (order.remainingQuantity == 0) return {trades, };
+    if (order.remainingQuantity == 0) return {trades, true};
 
 
     // Suppose you couldn't match. Then, leftover order must be added to resting book
@@ -28,11 +28,13 @@ Result<Trades> OrderBook::addOrder(Order& order) {
 
     // Figure out which side, then get a list of all orders in price and add new
     if (order.side == Side::Buy) {
-        auto& ordersAtPrice = bids[order.price];
+        auto& ordersAtPrice = bids[order.price].orderList;
         iterator = ordersAtPrice.insert(ordersAtPrice.end(), order);
+        bids[order.price].quantity += order.remainingQuantity;
     } else {
-        auto& ordersAtPrice = asks[order.price];
+        auto& ordersAtPrice = asks[order.price].orderList;
         iterator = ordersAtPrice.insert(ordersAtPrice.end(), order);
+        asks[order.price].quantity += order.remainingQuantity;
     }
 
 
@@ -55,12 +57,14 @@ bool OrderBook::cancelOrder(const OrderId orderId) {
 
     Price price = orderIterator->price;
     if (orderIterator->side == Side::Buy) {
-        auto& ordersAtPrice = bids[price];
+        auto& ordersAtPrice = bids[price].orderList;
+        bids[price].quantity -= orderIterator->remainingQuantity;
         ordersAtPrice.erase(orderIterator);
         if (ordersAtPrice.empty() ) bids.erase(price);
 
     } else {
-        auto& ordersAtPrice = asks[price];
+        auto& ordersAtPrice = asks[price].orderList;
+        asks[price].quantity -= orderIterator->remainingQuantity;
         ordersAtPrice.erase(orderIterator);
         if (ordersAtPrice.empty()) asks.erase(price);
     }
@@ -74,7 +78,8 @@ Trades OrderBook::matchOrders(Order& incoming) {
     if (incoming.side == Side::Buy) {
         while (true) {
             if (asks.empty()) break;
-            auto& [askPrice, asksList] = *asks.begin();
+            auto& [askPrice, asksLevel] = *asks.begin();
+            auto& asksList = asksLevel.orderList;
             if (incoming.orderType == OrderType::Limit) {
                 if (incoming.price < askPrice) break;
             }
@@ -91,6 +96,7 @@ Trades OrderBook::matchOrders(Order& incoming) {
                     TradeInfo{ incoming.id, ask.price, qty},
                     TradeInfo{ask.id, ask.price, qty},
                 };
+                asks[ask.price].quantity -= qty;
 
                 if (ask.remainingQuantity == 0) {
                     orders.erase(ask.id);
@@ -111,7 +117,8 @@ Trades OrderBook::matchOrders(Order& incoming) {
     } else {
         while (true) {
             if (bids.empty()) break;
-            auto& [bidPrice, bidsList] = *bids.begin();
+            auto& [bidPrice, bidsLevel] = *bids.begin();
+            auto& bidsList = bidsLevel.orderList;
             if (incoming.orderType == OrderType::Limit) {
                 if (incoming.price > bidPrice) break;
             }
@@ -128,6 +135,7 @@ Trades OrderBook::matchOrders(Order& incoming) {
                     TradeInfo{incoming.id, bid.price, qty},
                 };
 
+                bids[bid.price].quantity -= qty;
                 if (bid.remainingQuantity == 0) {
                     orders.erase(bid.id);
                     bidsList.pop_front();
@@ -156,7 +164,7 @@ void OrderBook::printBook() const{
     std::cout << getCell("Price") << " | " << getCell("Qty") << " | " << getCell("ORDERS") << std::endl;
     std::cout << "------------ ASKS ------------" << std::endl;
     for (const auto& [askPrice, askInfo] : asks | std::views::reverse) {
-        std::cout << getCell(std::to_string(askPrice)) << " | " << getCell(std::to_string(0)) << " | " << getCell(std::to_string(askInfo.size())) << std::endl;
+        std::cout << getCell(std::to_string(askPrice)) << " | " << getCell(std::to_string(askInfo.quantity)) << " | " << getCell(std::to_string(askInfo.orderList.size())) << std::endl;
     }
 
     const auto bestBid = getBestBid();
@@ -169,7 +177,7 @@ void OrderBook::printBook() const{
     std::cout << std::format("{:-^30}", label) << std::endl;
 
     for (const auto& [bidPrice, bidInfo] : bids) {
-        std::cout << getCell(std::to_string(bidPrice)) << " | " << getCell(std::to_string(0)) << " | " << getCell(std::to_string(bidInfo.size())) << std::endl;
+        std::cout << getCell(std::to_string(bidPrice)) << " | " << getCell(std::to_string(bidInfo.quantity)) << " | " << getCell(std::to_string(bidInfo.orderList.size())) << std::endl;
     }
     std::cout << "------------ BIDS ------------" << std::endl;
 }

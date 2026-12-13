@@ -256,3 +256,16 @@ TEST(OrderBookMatching, MarketSellIgnoresPrice) {
     expectTrade(trades[0], 1, 2, 100, 10);    // fills at the resting bid
     EXPECT_FALSE(book.getBestBid().has_value());
 }
+
+TEST(OrderBookAdd, DuplicateIdIsRejected) {
+    OrderBook book;
+    Order first = limit(1, Side::Sell, 100, 10);
+    Order duplicate = limit(1, Side::Sell, 90, 5);
+
+    EXPECT_TRUE(book.addOrder(first).ok);
+    Result<Trades> result = book.addOrder(duplicate);
+
+    EXPECT_FALSE(result.ok);
+    EXPECT_TRUE(result.value.empty());
+    EXPECT_EQ(book.getBestAsk(), 100);   // original untouched, 90 never rested
+}

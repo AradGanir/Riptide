@@ -8,12 +8,19 @@
 #include "types.h"
 #include <map>
 
+
+template<typename T>
+struct Result {
+    T value;
+    bool ok;
+};
+
 class OrderBook {
     struct OrderEntry {
         OrderList::iterator it;
     };
 public:
-    Trades addOrder(Order& order);
+    Result<Trades> addOrder(Order& order);
     bool cancelOrder(OrderId orderId);
 
     const std::optional<Price> getBestBid() const {
@@ -25,7 +32,7 @@ public:
         return asks.begin()->first;
     }
 
-    static void printBook();
+    void printBook() const;
 
 private:
     std::map<Price, OrderList, std::greater<>> bids;

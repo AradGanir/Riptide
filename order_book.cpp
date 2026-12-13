@@ -3,12 +3,15 @@
 //
 
 #include "order_book.h"
+#include <iostream>
+#include <ranges>
 
-Trades OrderBook::addOrder(Order& order) {
-    if (orders.contains(order.id)) return { }; // How can i differentiate between reject + cancel?
+Result<Trades> OrderBook::addOrder(Order& order) {
+    Trades trades;
+    if (orders.contains(order.id)) return {trades,false}; // How can i differentiate between reject + cancel?
     // Attempt to match here
-    Trades trades = matchOrders(order);
-    if (order.remainingQuantity == 0) return trades;
+    trades = matchOrders(order);
+    if (order.remainingQuantity == 0) return {trades, };
 
 
     // Suppose you couldn't match. Then, leftover order must be added to resting book
@@ -17,7 +20,7 @@ Trades OrderBook::addOrder(Order& order) {
 
     // Market orders must never be recorded in resting
     if (order.orderType == OrderType::Market) {
-        return trades;
+        return {trades, true};
     }
 
     // Init an iterator
@@ -35,7 +38,7 @@ Trades OrderBook::addOrder(Order& order) {
 
     // once order in price, add it to resting order list
     orders.insert({order.id, OrderEntry{iterator}});
-    return trades;
+    return {trades, true};
 }
 
 
@@ -139,6 +142,34 @@ Trades OrderBook::matchOrders(Order& incoming) {
 }
 
 
-void OrderBook::printBook() {
-    
+std::string getCell(const std::string &str) {
+    const int cellLength = 8;
+    const int wLen = str.length();
+
+    std::string spaces(cellLength - wLen, ' ');
+    return spaces + str;
+}
+
+
+void OrderBook::printBook() const{
+    // std::to_string(x)
+    std::cout << getCell("Price") << " | " << getCell("Qty") << " | " << getCell("ORDERS") << std::endl;
+    std::cout << "------------ ASKS ------------" << std::endl;
+    for (const auto& [askPrice, askInfo] : asks | std::views::reverse) {
+        std::cout << getCell(std::to_string(askPrice)) << " | " << getCell(std::to_string(0)) << " | " << getCell(std::to_string(askInfo.size())) << std::endl;
+    }
+
+    const auto bestBid = getBestBid();
+    const auto bestAsk = getBestAsk();
+
+    std::string label = " spread: n/a";
+    if (bestBid && bestAsk) {
+        label = std::format(" spread: {} ", *bestAsk - *bestBid);
+    }
+    std::cout << std::format("{:-^30}", label) << std::endl;
+
+    for (const auto& [bidPrice, bidInfo] : bids) {
+        std::cout << getCell(std::to_string(bidPrice)) << " | " << getCell(std::to_string(0)) << " | " << getCell(std::to_string(bidInfo.size())) << std::endl;
+    }
+    std::cout << "------------ BIDS ------------" << std::endl;
 }

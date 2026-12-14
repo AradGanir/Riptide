@@ -371,3 +371,60 @@ TEST(OrderBook, BadModifiesAreRejectedAndChangeNothing) {
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 1, 3, 100, 10);
 }
+
+// ---------------------------------------------------------------- IOC orders
+
+static Order ioc(OrderId id, Side side, Price price, Quantity qty) {
+    return Order{id, side, OrderType::IOC, price, qty, qty};
+}
+
+TEST(OrderBook, IocStopsAtItsLimitAndDropsLeftover) {
+    OrderBook book;
+    add(book, limit(1, Side::Sell, 100, 10));
+    add(book, limit(2, Side::Sell, 101, 5));
+    add(book, limit(3, Side::Sell, 150, 50));
+
+    Trades trades = add(book, ioc(4, Side::Buy, 101, 20));
+    ASSERT_EQ(trades.size(), 2u);
+    expectTrade(trades[0], 4, 1, 100, 10);
+    expectTrade(trades[1], 4, 2, 101, 5);  // a price equal to the limit still trades
+    expectBest(book, std::nullopt, 150);   // leftover 5 dropped, 150 untouched
+    EXPECT_EQ(book.getQuantityAt(Side::Sell, 150), 50u);
+    EXPECT_EQ(book.cancelOrder(4).Error, OrderError::IdNotFound);
+
+    // Same again, selling into bids.
+    OrderBook bidBook;
+    add(bidBook, limit(1, Side::Buy, 100, 10));
+    add(bidBook, limit(2, Side::Buy, 99, 5));
+    add(bidBook, limit(3, Side::Buy, 50, 50));
+
+    trades = add(bidBook, ioc(4, Side::Sell, 99, 20));
+    ASSERT_EQ(trades.size(), 2u);
+    expectTrade(trades[0], 1, 4, 100, 10);
+    expectTrade(trades[1], 2, 4, 99, 5);
+    expectBest(bidBook, 50, std::nullopt);
+    EXPECT_EQ(bidBook.getQuantityAt(Side::Buy, 50), 50u);
+    EXPECT_EQ(bidBook.cancelOrder(4).Error, OrderError::IdNotFound);
+}
+
+TEST(OrderBook, IocThatCannotTradeIsAcceptedAndLeavesNothing) {
+    OrderBook book;
+    EXPECT_TRUE(add(book, ioc(1, Side::Buy, 100, 10)).empty());  // empty book
+    expectBest(book, std::nullopt, std::nullopt);
+
+    add(book, limit(2, Side::Buy, 90, 10));
+    add(book, limit(3, Side::Sell, 110, 10));
+    EXPECT_TRUE(add(book, ioc(4, Side::Buy, 109, 10)).empty());
+    EXPECT_TRUE(add(book, ioc(5, Side::Sell, 91, 10)).empty());
+    expectBest(book, 90, 110);
+}
+
+TEST(OrderBook, IocNeedsAValidPrice) {
+    OrderBook book;
+    add(book, limit(1, Side::Buy, 100, 10));
+
+    // A sell this cheap would trade if it got in.
+    expectRejected(book, ioc(2, Side::Sell, 0, 10), OrderError::PriceNonPositive);
+    expectRejected(book, ioc(2, Side::Sell, -1, 10), OrderError::PriceNonPositive);
+    EXPECT_EQ(book.getQuantityAt(Side::Buy, 100), 10u);
+}

@@ -32,6 +32,7 @@ enum class OrderError {
 enum class OrderType {
     Limit, // Must fill at specified price or better but can take any time, if order not filled right away gets added to book
     Market, // Must fill immediately, fills as much as possible available in market right away
+    IOC,
 };
 
 

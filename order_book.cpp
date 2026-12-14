@@ -15,7 +15,7 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
     if (order.initialQuantity != order.remainingQuantity) return {trades, OrderError::IncompleteArrival};
     if (order.initialQuantity <= 0) return {trades, OrderError::QuantityNonPositive};
     if (order.initialQuantity > maxOrderSize) return {trades, OrderError::QuantityTooLarge};
-    if (order.price <= 0 && order.orderType == OrderType::Limit) return {trades, OrderError::PriceNonPositive};
+    if (order.price <= 0 && !(order.orderType == OrderType::Market)) return {trades, OrderError::PriceNonPositive};
     // Attempt to match here
     trades = matchOrders(order);
     if (order.remainingQuantity == 0) return {trades, std::nullopt};
@@ -26,7 +26,7 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
     // be updated.
 
     // Market orders must never be recorded in resting
-    if (order.orderType == OrderType::Market) {
+    if (order.orderType == OrderType::Market || order.orderType == OrderType::IOC) {
         return {trades, std::nullopt};
     }
 
@@ -108,7 +108,7 @@ Trades OrderBook::matchOrders(Order& incoming) {
             if (asks.empty()) break;
             auto& [askPrice, asksLevel] = *asks.begin();
             auto& asksList = asksLevel.orderList;
-            if (incoming.orderType == OrderType::Limit) {
+            if (incoming.orderType == OrderType::Limit || incoming.orderType == OrderType::IOC) {
                 if (incoming.price < askPrice) break;
             }
 
@@ -147,7 +147,7 @@ Trades OrderBook::matchOrders(Order& incoming) {
             if (bids.empty()) break;
             auto& [bidPrice, bidsLevel] = *bids.begin();
             auto& bidsList = bidsLevel.orderList;
-            if (incoming.orderType == OrderType::Limit) {
+            if (incoming.orderType == OrderType::Limit || incoming.orderType == OrderType::IOC) {
                 if (incoming.price > bidPrice) break;
             }
 

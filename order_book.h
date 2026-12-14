@@ -18,6 +18,7 @@ class OrderBook {
 public:
     OrderResult<Trades> addOrder(Order& order);
     OrderResult<bool> cancelOrder(OrderId orderId);
+    OrderResult<Trades> modifyOrder(OrderId orderId, Price price, Quantity quantity);
 
     const std::optional<Price> getBestBid() const {
         if (bids.empty()) return std::nullopt;
@@ -33,12 +34,23 @@ public:
     void printBook() const;
 
 private:
+    int maxOrderSize = 1'000'000'000;
+
     std::map<Price, LevelInfo, std::greater<>> bids;
     std::map<Price, LevelInfo, std::less<>> asks;
     std::unordered_map<OrderId, OrderEntry> orders;
 
     bool orderExists(OrderId orderId) const {
         return orders.contains(orderId);
+    }
+
+    OrderResult<bool> validateOrder(const OrderId orderId, const Price price, const Quantity quantity) {
+        if (!orderExists(orderId)) return {false, OrderError::IdNotFound};
+        if (price <= 0) return {false, OrderError::PriceNonPositive};
+        if (quantity == 0) return {false, OrderError::QuantityNonPositive};
+        if (quantity > maxOrderSize) return {false, OrderError::QuantityTooLarge};
+
+        return {true, std::nullopt};
     }
 
     bool canMatch(Side side, Price price) const {

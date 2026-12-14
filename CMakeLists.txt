@@ -26,7 +26,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 enable_testing()
-add_executable(riptide_tests tests/order_book_tests.cpp order_book.cpp)
+add_executable(riptide_tests tests/order_book_tests.cpp tests/fuzz_tests.cpp order_book.cpp)
 target_link_libraries(riptide_tests PRIVATE GTest::gtest_main)
 
 include(GoogleTest)

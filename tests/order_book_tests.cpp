@@ -273,3 +273,101 @@ TEST(OrderBook, LevelQuantityCanExceedMaxOrderSize) {
     const Quantity actual = book.getQuantityAt(Side::Buy, 100);
     EXPECT_EQ(actual, 3'000'000'000u);
 }
+
+// ---------------------------------------------------------------- modify
+
+TEST(OrderBook, ModifyKeepsPlaceOnlyIfPriceSameAndNotGrowing) {
+    struct Case { Quantity newQuantity; OrderId tradesFirst; };
+
+    for (Side side : {Side::Buy, Side::Sell}) {
+        SCOPED_TRACE(side == Side::Buy ? "bids" : "asks");
+        const Side other = side == Side::Buy ? Side::Sell : Side::Buy;
+        const auto restingId = [&](const Trade& t) {
+            return side == Side::Buy ? t.GetBidTrade().orderId : t.GetAskTrade().orderId;
+        };
+
+        // Order 1 is ahead of order 2. Shrink, no change, then grow.
+        for (Case c : {Case{5, 1}, Case{10, 1}, Case{20, 2}}) {
+            SCOPED_TRACE("new quantity " + std::to_string(c.newQuantity));
+            OrderBook book;
+            add(book, limit(1, side, 100, 10));
+            add(book, limit(2, side, 100, 10));
+            const auto result = book.modifyOrder(1, 100, c.newQuantity);
+            EXPECT_TRUE(result.ok());
+            EXPECT_TRUE(result.value.empty());
+            EXPECT_EQ(book.getQuantityAt(side, 100), c.newQuantity + 10);
+
+            const Trades trades = add(book, limit(3, other, 100, 1));
+            ASSERT_EQ(trades.size(), 1u);
+            EXPECT_EQ(restingId(trades[0]), c.tradesFirst);
+        }
+
+        // Shrinking while changing price must still move the order.
+        // Moving back to 100 puts it behind order 2.
+        OrderBook book;
+        add(book, limit(1, side, 100, 10));
+        add(book, limit(2, side, 100, 10));
+        EXPECT_TRUE(book.modifyOrder(1, 99, 5).ok());
+        EXPECT_EQ(book.getQuantityAt(side, 99), 5u);
+        EXPECT_EQ(book.getQuantityAt(side, 100), 10u);
+        EXPECT_TRUE(book.modifyOrder(1, 100, 5).ok());
+        EXPECT_EQ(book.getQuantityAt(side, 99), 0u);
+
+        const Trades trades = add(book, limit(3, other, 100, 1));
+        ASSERT_EQ(trades.size(), 1u);
+        EXPECT_EQ(restingId(trades[0]), 2u);
+    }
+}
+
+TEST(OrderBook, ModifyAfterPartialFillSetsRemainingQuantity) {
+    OrderBook book;
+    add(book, limit(1, Side::Sell, 100, 10));
+    add(book, limit(2, Side::Buy, 100, 4));  // order 1 has 6 left
+
+    EXPECT_TRUE(book.modifyOrder(1, 100, 3).ok());
+    EXPECT_EQ(book.getQuantityAt(Side::Sell, 100), 3u);
+
+    const Trades trades = add(book, limit(3, Side::Buy, 100, 10));
+    ASSERT_EQ(trades.size(), 1u);
+    expectTrade(trades[0], 3, 1, 100, 3);
+}
+
+TEST(OrderBook, ModifyThatCrossesTradesAndRestsLeftover) {
+    OrderBook book;
+    add(book, limit(1, Side::Sell, 100, 10));
+    add(book, limit(2, Side::Buy, 90, 10));
+
+    const auto result = book.modifyOrder(2, 105, 15);
+    EXPECT_TRUE(result.ok());
+    ASSERT_EQ(result.value.size(), 1u);
+    expectTrade(result.value[0], 2, 1, 100, 10);
+    expectBest(book, 105, std::nullopt);
+    EXPECT_EQ(book.getQuantityAt(Side::Buy, 105), 5u);
+
+    EXPECT_TRUE(book.cancelOrder(2).ok());  // no second copy left behind at 90
+    expectBest(book, std::nullopt, std::nullopt);
+}
+
+TEST(OrderBook, BadModifiesAreRejectedAndChangeNothing) {
+    OrderBook book;
+    add(book, limit(1, Side::Buy, 100, 10));
+    add(book, limit(2, Side::Buy, 100, 10));
+
+    const auto expectBadModify = [&](OrderId id, Price price, Quantity qty, OrderError reason) {
+        const auto result = book.modifyOrder(id, price, qty);
+        EXPECT_EQ(result.Error, reason);
+        EXPECT_TRUE(result.value.empty());
+    };
+    expectBadModify(42, 100, 10, OrderError::IdNotFound);
+    expectBadModify(1, 0, 10, OrderError::PriceNonPositive);
+    expectBadModify(1, -1, 10, OrderError::PriceNonPositive);
+    expectBadModify(1, 100, 0, OrderError::QuantityNonPositive);
+    expectBadModify(1, 100, 1'000'000'001, OrderError::QuantityTooLarge);
+
+    // Order 1 is untouched and still first in line.
+    expectBest(book, 100, std::nullopt);
+    EXPECT_EQ(book.getQuantityAt(Side::Buy, 100), 20u);
+    const Trades trades = add(book, limit(3, Side::Sell, 100, 10));
+    ASSERT_EQ(trades.size(), 1u);
+    expectTrade(trades[0], 1, 3, 100, 10);
+}

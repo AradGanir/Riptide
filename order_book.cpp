@@ -6,7 +6,7 @@
 #include <iostream>
 #include <ranges>
 
-int maxOrderSize = 1'000'000'000;
+
 
 OrderResult<Trades> OrderBook::addOrder(Order& order) {
     Trades trades;
@@ -76,6 +76,27 @@ OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId) {
         if (ordersAtPrice.empty()) asks.erase(price);
     }
     return {true, std::nullopt};
+}
+
+OrderResult<Trades> OrderBook::modifyOrder(const OrderId orderId, const Price newPrice, const Quantity newQuantity) {
+    const auto& [valid, err] = validateOrder(orderId, newPrice, newQuantity);
+
+    if (!valid) return {{}, err};
+    Order& order = *orders.at(orderId).it;
+
+    if (newPrice == order.price && newQuantity <= order.remainingQuantity) {
+        const Quantity reduction = order.remainingQuantity - newQuantity;
+        order.initialQuantity -= reduction;
+        order.remainingQuantity -= reduction;
+
+        LevelInfo& level = order.side == Side::Buy ? bids.at(order.price) : asks.at(order.price);
+        level.quantity -= reduction;
+        return {{} ,std::nullopt};
+    }
+
+    Order replacement{orderId, order.side, order.orderType, newPrice, newQuantity, newQuantity};
+    cancelOrder(orderId);
+    return addOrder(replacement);
 }
 
 Trades OrderBook::matchOrders(Order& incoming) {
@@ -178,6 +199,8 @@ const Quantity OrderBook::getQuantityAt(Side side, Price price) const{
     }
     return 0;
 }
+
+
 
 void OrderBook::printBook() const{
     // std::to_string(x)

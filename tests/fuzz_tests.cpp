@@ -66,6 +66,25 @@ public:
 
     const std::vector<Order>& orders() const { return resting; }
 
+    OrderResult<Trades> modifyOrder(OrderId id, Price price, Quantity quantity) {
+        const std::optional<std::size_t> index = find(id);
+        if (!index) return {{}, OrderError::IdNotFound};
+        if (price <= 0) return {{}, OrderError::PriceNonPositive};
+        if (quantity == 0) return {{}, OrderError::QuantityNonPositive};
+        if (quantity > 1'000'000'000) return {{}, OrderError::QuantityTooLarge};
+
+        Order changed = resting[*index];
+        if (price == changed.price && quantity <= changed.remainingQuantity) {
+            resting[*index].remainingQuantity = quantity;  // keeps its place
+            return {{}, std::nullopt};
+        }
+
+        changed.price = price;
+        changed.initialQuantity = changed.remainingQuantity = quantity;
+        resting.erase(resting.begin() + *index);
+        return addOrder(changed);
+    }
+
 private:
     std::vector<Order> resting;
 
@@ -124,13 +143,40 @@ static void runFuzz(unsigned seed) {
     std::ostringstream log;  // printed only on failure
 
     for (int step = 0; step < steps; ++step) {
-        if (random(1, 100) <= 30) {
+        const int action = random(1, 100);
+        if (action <= 25) {
             const OrderId id = random(1, static_cast<int>(nextId));  // may be resting, gone or unused
             log << "cancel " << id << "\n";
             const auto actual = book.cancelOrder(id);
             const auto expected = reference.cancelOrder(id);
             EXPECT_EQ(actual.Error, expected.Error);
             EXPECT_EQ(actual.value, expected.value);
+        } else if (action <= 45) {
+            OrderId id = random(1, static_cast<int>(nextId));
+            Price price = random(1, maxPrice);
+            Quantity qty = random(1, 20);
+
+            // Usually pick an order that is really resting, and half the time keep its price.
+            const auto& orders = reference.orders();
+            if (!orders.empty() && random(1, 10) <= 9) {
+                const Order& target = orders[random(0, static_cast<int>(orders.size()) - 1)];
+                id = target.id;
+                if (random(0, 1)) price = target.price;
+            }
+
+            // About 1 modify in 10 gets one thing wrong with it.
+            switch (random(1, 30)) {
+                case 1: price = random(-1, 0); break;
+                case 2: qty = 0; break;
+                case 3: qty = 1'000'000'001; break;
+                default: break;
+            }
+
+            log << "modify " << id << " price=" << price << " qty=" << qty << "\n";
+            const auto actual = book.modifyOrder(id, price, qty);
+            const auto expected = reference.modifyOrder(id, price, qty);
+            EXPECT_EQ(actual.Error, expected.Error);
+            expectSameTrades(actual.value, expected.value);
         } else {
             const Quantity qty = random(1, 20);
             Order order{nextId++, random(0, 1) ? Side::Buy : Side::Sell,

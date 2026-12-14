@@ -17,7 +17,7 @@ class OrderBook {
     };
 public:
     OrderResult<Trades> addOrder(Order& order);
-    bool cancelOrder(OrderId orderId);
+    OrderResult<bool> cancelOrder(OrderId orderId);
 
     const std::optional<Price> getBestBid() const {
         if (bids.empty()) return std::nullopt;
@@ -27,6 +27,8 @@ public:
         if (asks.empty()) return std::nullopt;
         return asks.begin()->first;
     }
+
+    const Quantity getQuantityAt(Side side, Price price) const;
 
     void printBook() const;
 

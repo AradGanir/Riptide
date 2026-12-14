@@ -7,6 +7,7 @@
 #include <format>
 #include <list>
 #include <vector>
+#include <optional>
 
 
 using Price = std::int64_t;
@@ -17,6 +18,16 @@ enum class Side {
     Buy,
     Sell,
 };
+
+enum class OrderError {
+    DuplicateId,
+    IdNotFound,
+    QuantityNonPositive,
+    PriceNonPositive,
+    IncompleteArrival,
+    QuantityTooLarge,
+};
+
 
 enum class OrderType {
     Limit, // Must fill at specified price or better but can take any time, if order not filled right away gets added to book
@@ -68,9 +79,6 @@ struct LevelInfo {
 };
 
 
-enum class OrderError {
-    DuplicateId,
-};
 
 template<typename T>
 struct OrderResult {

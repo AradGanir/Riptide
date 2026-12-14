@@ -2,270 +2,274 @@
 // Created by Arad Ganir on 12/11/26.
 //
 
-#include <cstdio>
-
 #include <gtest/gtest.h>
+
+#include <optional>
+
 #include "../order_book.h"
-#include <limits>
 
-// Market orders use an extreme price so the normal crossing check works.
-// Change this if you picked a different convention.
-static Order market(OrderId id, Side side, Quantity qty) {
-    Price p = (side == Side::Buy) ? std::numeric_limits<Price>::max()
-                                  : std::numeric_limits<Price>::min();
-    return Order{id, side, OrderType::Market, p, qty, qty};
-}
-
-// Checks one trade: who bought, who sold, at what price, how much.
-static void expectTrade(const Trade& t, OrderId bidId, OrderId askId,
-                        Price price, Quantity qty) {
-    EXPECT_EQ(t.GetBidTrade().orderId, bidId);
-    EXPECT_EQ(t.GetAskTrade().orderId, askId);
-    EXPECT_EQ(t.GetBidTrade().price, price);
-    EXPECT_EQ(t.GetAskTrade().price, price);   // your rule: both sides agree
-    EXPECT_EQ(t.GetBidTrade().quantity, qty);
-    EXPECT_EQ(t.GetAskTrade().quantity, qty);
-}
+// ---------------------------------------------------------------- helpers
 
 static Order limit(OrderId id, Side side, Price price, Quantity qty) {
     return Order{id, side, OrderType::Limit, price, qty, qty};
 }
 
-TEST(OrderBookResting, EmptyBookHasNoBestPrices) {
-    OrderBook book;
-    EXPECT_FALSE(book.getBestBid().has_value());
-    EXPECT_FALSE(book.getBestAsk().has_value());
+// The book must ignore a market order's price, so tests can pass a silly one.
+static Order market(OrderId id, Side side, Quantity qty, Price price = 0) {
+    return Order{id, side, OrderType::Market, price, qty, qty};
 }
 
-TEST(OrderBookResting, BestBidHighestBestAskIsLowest) {
-    OrderBook book;
-    Order b1 = limit(1, Side::Buy, 90, 10);
-    Order b2 = limit(2, Side::Buy, 100, 10);
-    Order a1 = limit(3,Side::Sell, 102, 10);
-    Order a2 = limit(4,Side::Sell, 101, 10);
-
-    book.addOrder(b1);
-    book.addOrder(b2);
-    book.addOrder(a1);
-    book.addOrder(a2);
-
-    EXPECT_EQ(book.getBestBid(), 100);
-    EXPECT_EQ(book.getBestAsk(), 101);
+// Adds an order that must be accepted, and returns its trades.
+static Trades add(OrderBook& book, Order order) {
+    OrderResult<Trades> result = book.addOrder(order);
+    EXPECT_TRUE(result.ok()) << "order " << order.id << " was rejected";
+    return result.value;
 }
 
-TEST(OrderBookCancel, UnknownIdReturnsFalse) {
-    OrderBook book;
-    EXPECT_FALSE(book.cancelOrder(42));
+// Adds an order that must be rejected for this reason, without trading.
+static void expectRejected(OrderBook& book, Order order, OrderError reason) {
+    OrderResult<Trades> result = book.addOrder(order);
+    EXPECT_EQ(result.Error, reason) << "order " << order.id;
+    EXPECT_TRUE(result.value.empty()) << "order " << order.id;
 }
 
-TEST(OrderBookCancel, CancelOneOfSeveralKeepsLevel) {
-    OrderBook book;
-    Order a1 = limit(1, Side::Sell, 101, 10);
-    Order a2 = limit(2, Side::Sell, 101, 10);
-    Order a3 = limit(3, Side::Sell, 101, 10);
-    book.addOrder(a1); book.addOrder(a2); book.addOrder(a3);
-
-    EXPECT_TRUE(book.cancelOrder(2));          // middle of the queue
-    EXPECT_EQ(book.getBestAsk(), 101);         // level still there
-    EXPECT_TRUE(book.cancelOrder(1));
-    EXPECT_TRUE(book.cancelOrder(3));
-    EXPECT_FALSE(book.getBestAsk().has_value());  // level gone
+// Checks one trade: who bought, who sold, at what price, how much.
+static void expectTrade(const Trade& t, OrderId bidId, OrderId askId, Price price, Quantity qty) {
+    EXPECT_EQ(t.GetBidTrade().orderId, bidId);
+    EXPECT_EQ(t.GetAskTrade().orderId, askId);
+    EXPECT_EQ(t.GetBidTrade().price, price);
+    EXPECT_EQ(t.GetAskTrade().price, price);
+    EXPECT_EQ(t.GetBidTrade().quantity, qty);
+    EXPECT_EQ(t.GetAskTrade().quantity, qty);
 }
 
-TEST(OrderBookMatching, NoCrossMeansNoTrade) {
-    OrderBook book;
-    Order a = limit(1, Side::Sell, 100, 10);
-    Order b = limit(2, Side::Buy, 99, 10);
-    book.addOrder(a);
-    Trades trades = book.addOrder(b).value;
-
-    EXPECT_TRUE(trades.empty());
-    EXPECT_EQ(book.getBestBid(), 99);
-    EXPECT_EQ(book.getBestAsk(), 100);
+// Checks the best prices. std::nullopt means that side is empty.
+static void expectBest(const OrderBook& book, std::optional<Price> bid, std::optional<Price> ask) {
+    EXPECT_EQ(book.getBestBid(), bid);
+    EXPECT_EQ(book.getBestAsk(), ask);
 }
 
-TEST(OrderBookMatching, ExactFillEmptiesBook) {
-    OrderBook book;
-    Order a = limit(1, Side::Sell, 100, 10);
-    Order b = limit(2, Side::Buy, 100, 10);
-    book.addOrder(a);
-    Trades trades = book.addOrder(b).value;
+// ---------------------------------------------------------------- resting and cancelling
 
+TEST(OrderBook, RestingOrdersSetBestPrices) {
+    OrderBook book;
+    expectBest(book, std::nullopt, std::nullopt);
+
+    // Each side gets a worse, a better, then a middle price. Nothing crosses.
+    EXPECT_TRUE(add(book, limit(1, Side::Buy, 90, 10)).empty());
+    EXPECT_TRUE(add(book, limit(2, Side::Buy, 100, 10)).empty());
+    EXPECT_TRUE(add(book, limit(3, Side::Buy, 95, 10)).empty());
+    EXPECT_TRUE(add(book, limit(4, Side::Sell, 110, 10)).empty());
+    EXPECT_TRUE(add(book, limit(5, Side::Sell, 101, 10)).empty());
+    EXPECT_TRUE(add(book, limit(6, Side::Sell, 105, 10)).empty());
+    expectBest(book, 100, 101);
+}
+
+TEST(OrderBook, CancelRemovesOrderThenEmptyLevel) {
+    for (Side side : {Side::Buy, Side::Sell}) {
+        SCOPED_TRACE(side == Side::Buy ? "bids" : "asks");
+        OrderBook book;
+        const auto best = [&] { return side == Side::Buy ? book.getBestBid() : book.getBestAsk(); };
+        for (OrderId id : {1, 2, 3}) add(book, limit(id, side, 100, 10));
+
+        EXPECT_TRUE(book.cancelOrder(2).ok());  // middle of the queue
+        EXPECT_TRUE(book.cancelOrder(1).ok());  // front
+        EXPECT_EQ(best(), 100);                 // order 3 keeps the level alive
+        EXPECT_TRUE(book.cancelOrder(3).ok());
+        EXPECT_EQ(best(), std::nullopt);
+
+        EXPECT_EQ(book.cancelOrder(3).Error, OrderError::IdNotFound);   // already cancelled
+        EXPECT_EQ(book.cancelOrder(42).Error, OrderError::IdNotFound);  // never existed
+    }
+}
+
+// ---------------------------------------------------------------- limit order matching
+
+TEST(OrderBook, ExactFillTradesAtRestingPriceAndEmptiesBook) {
+    OrderBook book;
+
+    add(book, limit(1, Side::Sell, 100, 10));
+    Trades trades = add(book, limit(2, Side::Buy, 105, 10));  // willing to pay more
     ASSERT_EQ(trades.size(), 1u);
     expectTrade(trades[0], 2, 1, 100, 10);
-    EXPECT_FALSE(book.getBestBid().has_value());
-    EXPECT_FALSE(book.getBestAsk().has_value());
-    EXPECT_FALSE(book.cancelOrder(1));   // filled orders are gone
-    EXPECT_FALSE(book.cancelOrder(2));
+    expectBest(book, std::nullopt, std::nullopt);
+
+    add(book, limit(3, Side::Buy, 100, 10));
+    trades = add(book, limit(4, Side::Sell, 95, 10));  // willing to take less
+    ASSERT_EQ(trades.size(), 1u);
+    expectTrade(trades[0], 3, 4, 100, 10);
+    expectBest(book, std::nullopt, std::nullopt);
+
+    for (OrderId id : {1, 2, 3, 4}) {
+        EXPECT_EQ(book.cancelOrder(id).Error, OrderError::IdNotFound) << "order " << id;
+    }
 }
 
-TEST(OrderBookMatching, FillsAtRestingPrice) {
+TEST(OrderBook, FillsOldestFirstAndPartialFillKeepsItsPlace) {
     OrderBook book;
-    Order a = limit(1, Side::Sell, 100, 10);
-    Order b = limit(2, Side::Buy, 105, 10);   // willing to pay more
-    book.addOrder(a);
-    Trades trades = book.addOrder(b).value;
+    add(book, limit(1, Side::Sell, 100, 10));
+    add(book, limit(2, Side::Sell, 100, 10));
 
+    Trades trades = add(book, limit(3, Side::Buy, 100, 4));
     ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 2, 1, 100, 10);    // trades at the ask, not 105
-}
+    expectTrade(trades[0], 3, 1, 100, 4);
 
-TEST(OrderBookMatching, IncomingSellFillsAtRestingBid) {
-    OrderBook book;
-    Order b = limit(1, Side::Buy, 100, 10);
-    Order a = limit(2, Side::Sell, 95, 10);
-    book.addOrder(b);
-    Trades trades = book.addOrder(a).value;
-
-    ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 1, 2, 100, 10);
-}
-
-TEST(OrderBookMatching, PartialFillOfIncomingRestsLeftover) {
-    OrderBook book;
-    Order a = limit(1, Side::Sell, 100, 10);
-    Order b = limit(2, Side::Buy, 100, 15);
-    book.addOrder(a);
-    Trades trades = book.addOrder(b).value;
-
-    ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 2, 1, 100, 10);
-    EXPECT_FALSE(book.getBestAsk().has_value());
-    EXPECT_EQ(book.getBestBid(), 100);        // 5 left, resting
-
-    // Prove exactly 5 rested: a sell of 5 clears it.
-    Order a2 = limit(3, Side::Sell, 100, 5);
-    trades = book.addOrder(a2).value;
-    ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 2, 3, 100, 5);
-    EXPECT_FALSE(book.getBestBid().has_value());
-}
-
-TEST(OrderBookMatching, PartialFillOfRestingOrderKeepsIt) {
-    OrderBook book;
-    Order a = limit(1, Side::Sell, 100, 10);
-    Order b1 = limit(2, Side::Buy, 100, 4);
-    Order b2 = limit(3, Side::Buy, 100, 6);
-    book.addOrder(a);
-
-    Trades trades = book.addOrder(b1).value;
-    ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 2, 1, 100, 4);
-    EXPECT_EQ(book.getBestAsk(), 100);        // 6 left on the ask
-
-    trades = book.addOrder(b2).value;
-    ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 3, 1, 100, 6);
-    EXPECT_FALSE(book.getBestAsk().has_value());
-}
-
-TEST(OrderBookMatching, TimePriorityWithinLevel) {
-    OrderBook book;
-    Order a1 = limit(1, Side::Sell, 100, 10);   // arrived first
-    Order a2 = limit(2, Side::Sell, 100, 10);
-    Order b = limit(3, Side::Buy, 100, 10);
-    book.addOrder(a1);
-    book.addOrder(a2);
-    Trades trades = book.addOrder(b).value;
-
-    ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 3, 1, 100, 10);    // first in, first filled
-    EXPECT_FALSE(book.cancelOrder(1));        // gone
-    EXPECT_TRUE(book.cancelOrder(2));         // still resting
-}
-
-TEST(OrderBookMatching, WalksMultipleLevels) {
-    OrderBook book;
-    Order a1 = limit(1, Side::Sell, 100, 10);
-    Order a2 = limit(2, Side::Sell, 101, 10);
-    Order b = limit(3, Side::Buy, 101, 15);
-    book.addOrder(a1);
-    book.addOrder(a2);
-    Trades trades = book.addOrder(b).value;
-
+    // Order 1 has 6 left and is still ahead of order 2.
+    trades = add(book, limit(4, Side::Buy, 100, 9));
     ASSERT_EQ(trades.size(), 2u);
-    expectTrade(trades[0], 3, 1, 100, 10);    // best price first
-    expectTrade(trades[1], 3, 2, 101, 5);
-    EXPECT_EQ(book.getBestAsk(), 101);        // 5 left at 101
-    EXPECT_FALSE(book.getBestBid().has_value());
-}
+    expectTrade(trades[0], 4, 1, 100, 6);
+    expectTrade(trades[1], 4, 2, 100, 3);
 
-TEST(OrderBookMatching, StopsAtLimitPrice) {
-    OrderBook book;
-    Order a1 = limit(1, Side::Sell, 100, 10);
-    Order a2 = limit(2, Side::Sell, 102, 10);
-    Order b = limit(3, Side::Buy, 101, 15);
-    book.addOrder(a1);
-    book.addOrder(a2);
-    Trades trades = book.addOrder(b).value;
+    EXPECT_EQ(book.cancelOrder(1).Error, OrderError::IdNotFound);
+    EXPECT_TRUE(book.cancelOrder(2).ok());
 
+    // Same again with resting bids.
+    add(book, limit(5, Side::Buy, 100, 10));
+    add(book, limit(6, Side::Buy, 100, 10));
+    trades = add(book, limit(7, Side::Sell, 100, 4));
     ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 3, 1, 100, 10);
-    EXPECT_EQ(book.getBestBid(), 101);        // 5 rests at its limit
-    EXPECT_EQ(book.getBestAsk(), 102);        // untouched
-}
+    expectTrade(trades[0], 5, 7, 100, 4);
 
-TEST(OrderBookMatching, MarketOrderWalksAndNeverRests) {
-    OrderBook book;
-    Order a1 = limit(1, Side::Sell, 100, 10);
-    Order a2 = limit(2, Side::Sell, 105, 10);
-    Order m = market(3, Side::Buy, 25);       // more than the book has
-    book.addOrder(a1);
-    book.addOrder(a2);
-    Trades trades = book.addOrder(m).value;
-
+    trades = add(book, limit(8, Side::Sell, 100, 9));
     ASSERT_EQ(trades.size(), 2u);
-    expectTrade(trades[0], 3, 1, 100, 10);
-    expectTrade(trades[1], 3, 2, 105, 10);
-    EXPECT_FALSE(book.getBestAsk().has_value());
-    EXPECT_FALSE(book.getBestBid().has_value());   // leftover 5 dropped
-    EXPECT_FALSE(book.cancelOrder(3));
+    expectTrade(trades[0], 5, 8, 100, 6);
+    expectTrade(trades[1], 6, 8, 100, 3);
 }
 
-TEST(OrderBookMatching, MarketOrderOnEmptyBookDoesNothing) {
+TEST(OrderBook, BuyWalksLevelsStopsAtLimitAndRestsLeftover) {
     OrderBook book;
-    Order m = market(1, Side::Sell, 10);
-    Trades trades = book.addOrder(m).value;
+    add(book, limit(1, Side::Sell, 103, 10));
+    add(book, limit(2, Side::Sell, 101, 10));
+    add(book, limit(3, Side::Sell, 100, 10));
 
-    EXPECT_TRUE(trades.empty());
-    EXPECT_FALSE(book.getBestBid().has_value());
-    EXPECT_FALSE(book.getBestAsk().has_value());
-}
+    Trades trades = add(book, limit(4, Side::Buy, 101, 25));
+    ASSERT_EQ(trades.size(), 2u);
+    expectTrade(trades[0], 4, 3, 100, 10);  // best price first
+    expectTrade(trades[1], 4, 2, 101, 10);
+    expectBest(book, 101, 103);  // 5 left over rests at its limit, 103 untouched
 
-TEST(OrderBookMatching, MarketBuyIgnoresPrice) {
-    OrderBook book;
-    // Price = 0 against resting sell, got no trades. Trades should have a list
-    Order l1 = limit(1, Side::Sell, 100, 10);
-    Order m{2, Side::Buy,  OrderType::Market, 0, 10, 10};
-    book.addOrder(l1);
-    Trades trades = book.addOrder(m).value;
-
+    // Exactly 5 rested: a sell of 6 gets 5 and rests 1.
+    trades = add(book, limit(5, Side::Sell, 101, 6));
     ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0],2, 1, 100, 10);
-    EXPECT_FALSE(book.getBestAsk().has_value());
+    expectTrade(trades[0], 4, 5, 101, 5);
+    expectBest(book, std::nullopt, 101);
 }
 
-TEST(OrderBookMatching, MarketSellIgnoresPrice) {
+TEST(OrderBook, SellWalksLevelsStopsAtLimitAndRestsLeftover) {
     OrderBook book;
-    Order b = limit(1, Side::Buy, 100, 10);
-    Order m{2, Side::Sell, OrderType::Market, 999, 10, 10};
-    book.addOrder(b);
-    Trades trades = book.addOrder(m).value;
+    add(book, limit(1, Side::Buy, 97, 10));
+    add(book, limit(2, Side::Buy, 99, 10));
+    add(book, limit(3, Side::Buy, 100, 10));
 
+    Trades trades = add(book, limit(4, Side::Sell, 99, 25));
+    ASSERT_EQ(trades.size(), 2u);
+    expectTrade(trades[0], 3, 4, 100, 10);
+    expectTrade(trades[1], 2, 4, 99, 10);
+    expectBest(book, 97, 99);
+
+    trades = add(book, limit(5, Side::Buy, 99, 6));
     ASSERT_EQ(trades.size(), 1u);
-    expectTrade(trades[0], 1, 2, 100, 10);    // fills at the resting bid
-    EXPECT_FALSE(book.getBestBid().has_value());
+    expectTrade(trades[0], 5, 4, 99, 5);
+    expectBest(book, 99, std::nullopt);
 }
 
-TEST(OrderBookAdd, DuplicateIdIsRejected) {
+// ---------------------------------------------------------------- market orders
+
+TEST(OrderBook, MarketOrderIgnoresPriceWalksLevelsAndNeverRests) {
     OrderBook book;
-    Order first = limit(1, Side::Sell, 100, 10);
-    Order duplicate = limit(1, Side::Sell, 90, 5);
+    EXPECT_TRUE(add(book, market(1, Side::Buy, 10)).empty());  // empty book: accepted, no fills
+    expectBest(book, std::nullopt, std::nullopt);
 
-    EXPECT_TRUE(book.addOrder(first).ok());
-    OrderResult<Trades> result = book.addOrder(duplicate);
+    // A limit buy at 0 or a limit sell at 999 would never trade here.
+    add(book, limit(2, Side::Sell, 100, 10));
+    add(book, limit(3, Side::Sell, 105, 10));
+    Trades trades = add(book, market(4, Side::Buy, 25, 0));
+    ASSERT_EQ(trades.size(), 2u);
+    expectTrade(trades[0], 4, 2, 100, 10);
+    expectTrade(trades[1], 4, 3, 105, 10);
+    expectBest(book, std::nullopt, std::nullopt);  // leftover 5 dropped
+    EXPECT_EQ(book.cancelOrder(4).Error, OrderError::IdNotFound);
 
-    EXPECT_FALSE(result.ok());
-    EXPECT_TRUE(result.value.empty());
-    EXPECT_EQ(book.getBestAsk(), 100);   // original untouched, 90 never rested
+    add(book, limit(5, Side::Buy, 100, 10));
+    add(book, limit(6, Side::Buy, 95, 10));
+    trades = add(book, market(7, Side::Sell, 25, 999));
+    ASSERT_EQ(trades.size(), 2u);
+    expectTrade(trades[0], 5, 7, 100, 10);
+    expectTrade(trades[1], 6, 7, 95, 10);
+    expectBest(book, std::nullopt, std::nullopt);
+    EXPECT_EQ(book.cancelOrder(7).Error, OrderError::IdNotFound);
+
+    // A negative price is ignored too, not rejected.
+    EXPECT_TRUE(add(book, market(8, Side::Sell, 10, -1)).empty());
+}
+
+// ---------------------------------------------------------------- validation
+
+TEST(OrderBook, BadOrdersAreRejectedAndChangeNothing) {
+    OrderBook book;
+    add(book, limit(1, Side::Buy, 100, 10));
+    add(book, limit(2, Side::Sell, 110, 10));
+
+    // Each of these would trade or move the best price if it got in.
+    const auto negative = static_cast<Quantity>(-5);  // wraps to a huge number
+    expectRejected(book, limit(1, Side::Sell, 100, 5), OrderError::DuplicateId);
+    expectRejected(book, limit(3, Side::Buy, 110, 0), OrderError::QuantityNonPositive);
+    expectRejected(book, market(3, Side::Buy, 0), OrderError::QuantityNonPositive);
+    expectRejected(book, limit(3, Side::Buy, 110, negative), OrderError::QuantityTooLarge);
+    expectRejected(book, limit(3, Side::Sell, 0, 10), OrderError::PriceNonPositive);
+    expectRejected(book, limit(3, Side::Sell, -100, 10), OrderError::PriceNonPositive);
+    expectRejected(book, Order{3, Side::Buy, OrderType::Limit, 110, 10, 4},
+                   OrderError::IncompleteArrival);
+    expectBest(book, 100, 110);
+
+    // ID 3 was never accepted, so it is still free to use.
+    add(book, limit(3, Side::Buy, 105, 1));
+    expectBest(book, 105, 110);
+}
+
+TEST(OrderBook, SmallestValidOrderIsAccepted) {
+    OrderBook book;
+    add(book, limit(1, Side::Buy, 1, 1));
+    expectBest(book, 1, std::nullopt);
+}
+
+// ---------------------------------------------------------------- level quantities
+
+TEST(OrderBook, LevelQuantityFollowsAddsFillsAndCancels) {
+    for (Side side : {Side::Buy, Side::Sell}) {
+        SCOPED_TRACE(side == Side::Buy ? "bids" : "asks");
+        const Side other = side == Side::Buy ? Side::Sell : Side::Buy;
+        OrderBook book;
+        const auto expectQty = [&](Quantity expected) {
+            const Quantity actual = book.getQuantityAt(side, 100);
+            EXPECT_EQ(actual, expected);
+        };
+
+        expectQty(0);
+        expectBest(book, std::nullopt, std::nullopt);  // asking must not create a level
+
+        add(book, limit(1, side, 100, 10));
+        add(book, limit(2, side, 100, 20));
+        add(book, limit(3, side, 100, 30));
+        expectQty(60);
+        EXPECT_EQ(book.getQuantityAt(other, 100), 0);  // the other side is separate
+
+        add(book, limit(4, other, 100, 4));  // order 1: 10 -> 6
+        expectQty(56);
+        EXPECT_TRUE(book.cancelOrder(1).ok());  // removes the 6 left, not the original 10
+        expectQty(50);
+        add(book, limit(5, other, 100, 25));  // fills order 2, takes 5 from order 3
+        expectQty(25);
+
+        add(book, limit(6, other, 100, 40));  // empties the level, 15 rests opposite
+        expectQty(0);
+        EXPECT_EQ(book.getQuantityAt(other, 100), 15);
+    }
+}
+
+TEST(OrderBook, LevelQuantityCanExceedMaxOrderSize) {
+    OrderBook book;
+    for (OrderId id : {1, 2, 3}) add(book, limit(id, Side::Buy, 100, 1'000'000'000));
+    const Quantity actual = book.getQuantityAt(Side::Buy, 100);
+    EXPECT_EQ(actual, 3'000'000'000u);
 }

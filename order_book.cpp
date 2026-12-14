@@ -6,9 +6,16 @@
 #include <iostream>
 #include <ranges>
 
+int maxOrderSize = 1'000'000'000;
+
 OrderResult<Trades> OrderBook::addOrder(Order& order) {
     Trades trades;
+    // If the order ID already exists, return an error
     if (orders.contains(order.id)) return {trades,OrderError::DuplicateId}; // How can i differentiate between reject + cancel?
+    if (order.initialQuantity != order.remainingQuantity) return {trades, OrderError::IncompleteArrival};
+    if (order.initialQuantity <= 0) return {trades, OrderError::QuantityNonPositive};
+    if (order.initialQuantity > maxOrderSize) return {trades, OrderError::QuantityTooLarge};
+    if (order.price <= 0 && order.orderType == OrderType::Limit) return {trades, OrderError::PriceNonPositive};
     // Attempt to match here
     trades = matchOrders(order);
     if (order.remainingQuantity == 0) return {trades, std::nullopt};
@@ -44,9 +51,9 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
 }
 
 
-bool OrderBook::cancelOrder(const OrderId orderId) {
+OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId) {
     // boolean output refers to if the order exists?
-    if (!orderExists(orderId)) return false;
+    if (!orderExists(orderId)) return {false, OrderError::IdNotFound};
     // Need to remove order from two places.
     // One, look for the order inside the orders mapping
     // Remove from the price list
@@ -68,7 +75,7 @@ bool OrderBook::cancelOrder(const OrderId orderId) {
         ordersAtPrice.erase(orderIterator);
         if (ordersAtPrice.empty()) asks.erase(price);
     }
-    return true;
+    return {true, std::nullopt};
 }
 
 Trades OrderBook::matchOrders(Order& incoming) {
@@ -158,6 +165,19 @@ std::string getCell(const std::string &str) {
     return spaces + str;
 }
 
+const Quantity OrderBook::getQuantityAt(Side side, Price price) const{
+    if (side == Side::Buy) {
+        if (auto it = bids.find(price); it != bids.end()) {
+            return it->second.quantity;
+        }
+    }
+    if (side == Side::Sell) {
+        if (auto it = asks.find(price); it != asks.end()) {
+            return it->second.quantity;
+        }
+    }
+    return 0;
+}
 
 void OrderBook::printBook() const{
     // std::to_string(x)

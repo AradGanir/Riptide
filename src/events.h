@@ -23,7 +23,7 @@ struct EventAccepted {
     Quantity quantity;
     std::optional<Price> price;
 
-    auto operator<=>(const eventAccepted&) const = default;
+    auto operator<=>(const EventAccepted&) const = default;
 };
 
 struct EventFilled {
@@ -32,14 +32,14 @@ struct EventFilled {
     Quantity quantity;
     Price price;
 
-    auto operator<=>(const eventFilled&) const = default;
+    auto operator<=>(const EventFilled&) const = default;
 };
 
 struct EventReduced {
     OrderId id;
     Quantity newQuantity;
 
-    auto operator<=> (const eventReduced&) const = default;
+    auto operator<=> (const EventReduced&) const = default;
 };
 
 struct EventCancelled {
@@ -47,7 +47,7 @@ struct EventCancelled {
     Quantity quantity;
     CancellationReason reason;
 
-    auto operator<=> (const eventCancelled&) const = default;
+    auto operator<=> (const EventCancelled&) const = default;
 };
 
 struct EventBookUpdate {
@@ -55,10 +55,10 @@ struct EventBookUpdate {
     Price price;
     Quantity newTotal;
 
-    auto operator<=> (const eventBookUpdate&) const = default;
+    auto operator<=> (const EventBookUpdate&) const = default;
 };
 
-using Event = std::variant<eventAccepted, eventFilled, eventReduced, eventCancelled, eventBookUpdate>;
+using Event = std::variant<EventAccepted, EventFilled, EventReduced, EventCancelled, EventBookUpdate>;
 using Buffer = std::vector<Event>;
 
 

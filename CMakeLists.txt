@@ -8,10 +8,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_compile_options($<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 add_link_options($<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 
-add_executable(Riptide main.cpp
-        types.h
-        order_book.cpp
-        order_book.h
+add_executable(Riptide src/main.cpp
+        src/types.h
+        src/order_book.cpp
+        src/order_book.h
+        src/events.h
 )
 
 
@@ -26,7 +27,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 enable_testing()
-add_executable(riptide_tests tests/order_book_tests.cpp tests/fuzz_tests.cpp order_book.cpp)
+add_executable(riptide_tests tests/order_book_tests.cpp tests/fuzz_tests.cpp src/order_book.cpp)
 target_link_libraries(riptide_tests PRIVATE GTest::gtest_main)
 
 include(GoogleTest)

@@ -3,6 +3,7 @@
 //
 
 #include "order_book.h"
+#include <optional>
 #include <iostream>
 #include <ranges>
 

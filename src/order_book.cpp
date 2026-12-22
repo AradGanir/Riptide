@@ -58,21 +58,12 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
     return {trades, std::nullopt};
 }
 
-
-OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId, bool modifiedCancellation) {
-    // boolean output refers to if the order exists?
-    if (!orderExists(orderId)) return {false, OrderError::IdNotFound};
-    // Need to remove order from two places.
-    // One, look for the order inside the orders mapping
-    // Remove from the price list
-    // then erase from orders mapping
-
+void OrderBook::removeOrder(OrderId orderId, CancellationReason cancellationReason) {
     auto [orderIterator] = orders.at(orderId);
-    if (!modifiedCancellation) {
-        eventBuffer.append(EventCancelled{orderId, orderIterator->remainingQuantity, CancellationReason::UserCancelled});
-    } else {
-        eventBuffer.append(EventCancelled{orderId, orderIterator->remainingQuantity, CancellationReason::OrderModification});
-    }
+    eventBuffer.append(EventCancelled{orderId, orderIterator->remainingQuantity, cancellationReason});
+
+    orders.erase(orderId);
+
     orders.erase(orderId);
 
     Price price = orderIterator->price;
@@ -93,6 +84,17 @@ OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId, bool modifiedCan
         ordersAtPrice.erase(orderIterator);
         if (ordersAtPrice.empty()) asks.erase(price);
     }
+}
+
+
+OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId) {
+    // boolean output refers to if the order exists?
+    if (!orderExists(orderId)) return {false, OrderError::IdNotFound};
+    // Need to remove order from two places.
+    // One, look for the order inside the orders mapping
+    // Remove from the price list
+    // then erase from orders mapping
+    removeOrder(orderId, CancellationReason::UserCancelled);
     return {true, std::nullopt};
 }
 
@@ -117,9 +119,8 @@ OrderResult<Trades> OrderBook::modifyOrder(const OrderId orderId, const Price ne
 
         return {{} ,std::nullopt};
     }
-
     Order replacement{orderId, order.side, order.orderType, newPrice, newQuantity, newQuantity};
-    cancelOrder(orderId, true);
+    removeOrder(orderId, CancellationReason::OrderModification);
     return addOrder(replacement);
 }
 

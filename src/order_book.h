@@ -19,7 +19,7 @@ class OrderBook {
     };
 public:
     OrderResult<Trades> addOrder(Order& order);
-    OrderResult<bool> cancelOrder(OrderId orderId, bool modifiedCancellation = false);
+    OrderResult<bool> cancelOrder(OrderId orderId);
     OrderResult<Trades> modifyOrder(OrderId orderId, Price price, Quantity quantity);
 
     const std::optional<Price> getBestBid() const {
@@ -56,6 +56,8 @@ private:
     bool orderExists(OrderId orderId) const {
         return orders.contains(orderId);
     }
+
+    void removeOrder(OrderId orderId, CancellationReason cancellationReason);
 
 
     bool canMatch(Side side, Price price) const {

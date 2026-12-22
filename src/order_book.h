@@ -19,7 +19,7 @@ class OrderBook {
     };
 public:
     OrderResult<Trades> addOrder(Order& order);
-    OrderResult<bool> cancelOrder(OrderId orderId);
+    OrderResult<bool> cancelOrder(OrderId orderId, bool modifiedCancellation = false);
     OrderResult<Trades> modifyOrder(OrderId orderId, Price price, Quantity quantity);
 
     const std::optional<Price> getBestBid() const {

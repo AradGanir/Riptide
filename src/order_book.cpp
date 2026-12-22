@@ -18,8 +18,12 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
     if (order.price <= 0 && !(order.orderType == OrderType::Market)) return {trades, OrderError::PriceNonPositive};
 
     // Attempt to match here
-    trades = matchOrders(order);
-    if (order.remainingQuantity == 0) return {trades, std::nullopt};
+    std::optional<Price> streamPrice = (order.orderType == OrderType::Market) ? std::nullopt : std::optional(order.price);
+
+    eventBuffer.append(EventAccepted{order.id, order.side, order.orderType, order.initialQuantity, streamPrice});
+
+    trades = matchOrders(order); // ALREADY ADDS BUFFERS
+    if (order.remainingQuantity == 0) return {trades, std::nullopt}; // DONT NEED TO SEND BOOK UPDATES HERE?
 
 
     // Suppose you couldn't match. Then, leftover order must be added to resting book
@@ -28,7 +32,8 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
 
     // Market orders must never be recorded in resting
     if (order.orderType == OrderType::Market || order.orderType == OrderType::IOC) {
-        return {trades, std::nullopt};
+        eventBuffer.append(EventCancelled{order.id,  order.remainingQuantity, CancellationReason::LeftoverOrder}); // Get rid of resting order
+        return {trades, std::nullopt}; // Don't need to send a book update?
     }
 
     // Init an iterator
@@ -39,10 +44,12 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
         auto& ordersAtPrice = bids[order.price].orderList;
         iterator = ordersAtPrice.insert(ordersAtPrice.end(), order);
         bids[order.price].quantity += order.remainingQuantity;
+        eventBuffer.append(EventBookUpdate({Side::Buy, order.price, bids[order.price].quantity}));
     } else {
         auto& ordersAtPrice = asks[order.price].orderList;
         iterator = ordersAtPrice.insert(ordersAtPrice.end(), order);
         asks[order.price].quantity += order.remainingQuantity;
+        eventBuffer.append(EventBookUpdate({Side::Sell, order.price, asks[order.price].quantity}));
     }
 
 
@@ -52,7 +59,7 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
 }
 
 
-OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId) {
+OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId, bool modifiedCancellation) {
     // boolean output refers to if the order exists?
     if (!orderExists(orderId)) return {false, OrderError::IdNotFound};
     // Need to remove order from two places.
@@ -61,18 +68,28 @@ OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId) {
     // then erase from orders mapping
 
     auto [orderIterator] = orders.at(orderId);
+    if (!modifiedCancellation) {
+        eventBuffer.append(EventCancelled{orderId, orderIterator->remainingQuantity, CancellationReason::UserCancelled});
+    } else {
+        eventBuffer.append(EventCancelled{orderId, orderIterator->remainingQuantity, CancellationReason::OrderModification});
+    }
     orders.erase(orderId);
 
     Price price = orderIterator->price;
     if (orderIterator->side == Side::Buy) {
         auto& ordersAtPrice = bids[price].orderList;
-        bids[price].quantity -= orderIterator->remainingQuantity;
+        Quantity newQuantity = bids[price].quantity - orderIterator->remainingQuantity;
+        bids[price].quantity = newQuantity;
+        eventBuffer.append(EventBookUpdate{Side::Buy, price, newQuantity});
+
         ordersAtPrice.erase(orderIterator);
         if (ordersAtPrice.empty() ) bids.erase(price);
 
     } else {
         auto& ordersAtPrice = asks[price].orderList;
-        asks[price].quantity -= orderIterator->remainingQuantity;
+        Quantity newQuantity = asks[price].quantity - orderIterator->remainingQuantity;
+        asks[price].quantity = newQuantity;
+        eventBuffer.append(EventBookUpdate{Side::Sell, price, newQuantity});
         ordersAtPrice.erase(orderIterator);
         if (ordersAtPrice.empty()) asks.erase(price);
     }
@@ -94,11 +111,15 @@ OrderResult<Trades> OrderBook::modifyOrder(const OrderId orderId, const Price ne
 
         LevelInfo& level = order.side == Side::Buy ? bids.at(order.price) : asks.at(order.price);
         level.quantity -= reduction;
+
+        eventBuffer.append(EventReduced {orderId, newQuantity});
+        eventBuffer.append(EventBookUpdate{order.side, order.price, level.quantity});
+
         return {{} ,std::nullopt};
     }
 
     Order replacement{orderId, order.side, order.orderType, newPrice, newQuantity, newQuantity};
-    cancelOrder(orderId);
+    cancelOrder(orderId, true);
     return addOrder(replacement);
 }
 
@@ -175,7 +196,7 @@ Trades OrderBook::matchOrders(Order& incoming) {
                     bidsList.pop_front();
                 }
                 trades.push_back(trade);
-                eventBuffer.append(EventBookUpdate{Side::Sell, bidPrice, newQuantity});
+                eventBuffer.append(EventBookUpdate{Side::Buy, bidPrice, newQuantity});
             }
             if (bidsList.empty()) bids.erase(bidPrice);
             if (incoming.remainingQuantity == 0) break;

@@ -8,7 +8,6 @@
 #include <ranges>
 
 
-
 OrderResult<Trades> OrderBook::addOrder(Order& order) {
     Trades trades;
     // If the order ID already exists, return an error
@@ -17,6 +16,7 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
     if (order.initialQuantity <= 0) return {trades, OrderError::QuantityNonPositive};
     if (order.initialQuantity > maxOrderSize) return {trades, OrderError::QuantityTooLarge};
     if (order.price <= 0 && !(order.orderType == OrderType::Market)) return {trades, OrderError::PriceNonPositive};
+
     // Attempt to match here
     trades = matchOrders(order);
     if (order.remainingQuantity == 0) return {trades, std::nullopt};
@@ -80,9 +80,11 @@ OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId) {
 }
 
 OrderResult<Trades> OrderBook::modifyOrder(const OrderId orderId, const Price newPrice, const Quantity newQuantity) {
-    const auto& [valid, err] = validateOrder(orderId, newPrice, newQuantity);
+    if (!orderExists(orderId)) return {{}, OrderError::IdNotFound};
+    if (newPrice <= 0) return {{}, OrderError::PriceNonPositive};
+    if (newQuantity == 0) return {{}, OrderError::QuantityNonPositive};
+    if (newQuantity > maxOrderSize) return {{}, OrderError::QuantityTooLarge};
 
-    if (!valid) return {{}, err};
     Order& order = *orders.at(orderId).it;
 
     if (newPrice == order.price && newQuantity <= order.remainingQuantity) {
@@ -125,17 +127,17 @@ Trades OrderBook::matchOrders(Order& incoming) {
                     TradeInfo{ incoming.id, ask.price, qty},
                     TradeInfo{ask.id, ask.price, qty},
                 };
-                asks[ask.price].quantity -= qty;
+                asksLevel.quantity -= qty;
+                Quantity newQuantity = asks[ask.price].quantity;
+
+                eventBuffer.append(EventFilled{incoming.id, ask.id, qty, ask.price});
 
                 if (ask.remainingQuantity == 0) {
                     orders.erase(ask.id);
                     asksList.pop_front();
                 }
-
                 trades.push_back(trade);
-
-
-
+                eventBuffer.append(EventBookUpdate{Side::Sell, askPrice, newQuantity});
             }
 
             if (asksList.empty()) asks.erase(askPrice);
@@ -164,12 +166,16 @@ Trades OrderBook::matchOrders(Order& incoming) {
                     TradeInfo{incoming.id, bid.price, qty},
                 };
 
-                bids[bid.price].quantity -= qty;
+                eventBuffer.append(EventFilled{bid.id, incoming.id, qty, bid.price});
+
+                bidsLevel.quantity -= qty;
+                Quantity newQuantity = bids[bid.price].quantity;
                 if (bid.remainingQuantity == 0) {
                     orders.erase(bid.id);
                     bidsList.pop_front();
                 }
                 trades.push_back(trade);
+                eventBuffer.append(EventBookUpdate{Side::Sell, bidPrice, newQuantity});
             }
             if (bidsList.empty()) bids.erase(bidPrice);
             if (incoming.remainingQuantity == 0) break;

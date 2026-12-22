@@ -35,8 +35,7 @@ public:
 
     void printBook() const;
 
-    const std::optional<Buffer> getEventBuffer() const {
-        if (eventBuffer.read()->empty()) return std::nullopt;
+    const Buffer& getEventBuffer() const {
         return *eventBuffer.read();
     }
 
@@ -58,14 +57,6 @@ private:
         return orders.contains(orderId);
     }
 
-    OrderResult<bool> validateOrder(const OrderId orderId, const Price price, const Quantity quantity) {
-        if (!orderExists(orderId)) return {false, OrderError::IdNotFound};
-        if (price <= 0) return {false, OrderError::PriceNonPositive};
-        if (quantity == 0) return {false, OrderError::QuantityNonPositive};
-        if (quantity > maxOrderSize) return {false, OrderError::QuantityTooLarge};
-
-        return {true, std::nullopt};
-    }
 
     bool canMatch(Side side, Price price) const {
         if (side == Side::Buy) {

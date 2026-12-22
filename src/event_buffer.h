@@ -5,4 +5,21 @@
 #ifndef RIPTIDE_EVENT_BUFFER_H
 #define RIPTIDE_EVENT_BUFFER_H
 
+#include "events.h"
+
+class eventBuffer {
+public:
+    void append(Event event) {
+        events.push_back(event);
+    }
+    const Buffer* read() const {
+        return &events;
+    }
+    void clear() {
+        events.clear();
+    }
+private:
+    Buffer events;
+};
+
 #endif //RIPTIDE_EVENT_BUFFER_H

@@ -7,7 +7,7 @@
 
 #include "events.h"
 
-class eventBuffer {
+class EventBuffer {
 public:
     void append(Event event) {
         events.push_back(event);

@@ -13,6 +13,8 @@ add_executable(Riptide src/main.cpp
         src/order_book.cpp
         src/order_book.h
         src/events.h
+        src/event_buffer.cpp
+        src/event_buffer.h
 )
 
 

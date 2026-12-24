@@ -73,7 +73,7 @@ struct Order {
     OrderType orderType;
     Price price;
     Quantity initialQuantity;
-    Quantity remainingQuantity;
+    Quantity remainingQuantity = initialQuantity;
 
     void Fill(Quantity quantity) {
         if (quantity > remainingQuantity) {

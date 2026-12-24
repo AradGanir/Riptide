@@ -22,6 +22,10 @@ public:
     OrderResult<bool> cancelOrder(OrderId orderId);
     OrderResult<Trades> modifyOrder(OrderId orderId, Price price, Quantity quantity);
 
+    const int getBookSize() const {
+        return orders.size();
+    }
+
     const std::optional<Price> getBestBid() const {
         if (bids.empty()) return std::nullopt;
         return bids.begin()->first;

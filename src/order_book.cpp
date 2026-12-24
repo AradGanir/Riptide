@@ -64,8 +64,6 @@ void OrderBook::removeOrder(OrderId orderId, CancellationReason cancellationReas
 
     orders.erase(orderId);
 
-    orders.erase(orderId);
-
     Price price = orderIterator->price;
     if (orderIterator->side == Side::Buy) {
         auto& ordersAtPrice = bids[price].orderList;
@@ -253,3 +251,12 @@ void OrderBook::printBook() const{
     }
     std::cout << "------------ BIDS ------------" << std::endl;
 }
+
+void OrderBook::printBuffer() const{
+    for (const auto& event : getEventBuffer()) {
+        std::visit ([&](const auto& e) {
+            std::cout << e << std::endl;
+        }, event);
+    }
+}
+

@@ -219,3 +219,20 @@ TEST(Events, PileUpUntilCleared) {
     book.clearEventBuffer();
     EXPECT_TRUE(book.getEventBuffer().empty());
 }
+
+TEST(Events, ModifyThatCrossesIsAcceptedBeforeItFills) {
+    OrderBook book;
+    add(book, 1, Side::Sell, OrderType::Limit, 10, 100);
+    add(book, 2, Side::Buy, OrderType::Limit, 10, 90);
+    book.clearEventBuffer();
+
+    EXPECT_TRUE(book.modifyOrder(2, 105, 15).ok());
+    expectEvents(book, {
+        EventCancelled{2, 10, CancellationReason::OrderModification},
+        EventBookUpdate{Side::Buy, 90, 0},
+        EventAccepted{2, Side::Buy, OrderType::Limit, 15, 105},  // the full 15, before any fills
+        EventFilled{2, 1, 10, 100},
+        EventBookUpdate{Side::Sell, 100, 0},
+        EventBookUpdate{Side::Buy, 105, 5},
+    });
+}

@@ -34,6 +34,7 @@ public:
     const Quantity getQuantityAt(Side side, Price price) const;
 
     void printBook() const;
+    void printBuffer() const;
 
     const Buffer& getEventBuffer() const {
         return *eventBuffer.read();

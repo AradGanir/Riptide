@@ -15,6 +15,7 @@ add_executable(Riptide src/main.cpp
         src/events.h
         src/event_buffer.cpp
         src/event_buffer.h
+        src/noise_trader.h
 )
 
 

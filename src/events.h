@@ -17,16 +17,6 @@
 // Cancelled = id = x, qty = qty, reason=UserReason
 // BookUpdate: side, price, new quantity!
 
-enum class EventTypes {
-    EventAccepted,
-    EventFilled,
-    EventReduced,
-    EventCancelled,
-    EventBookUpdate,
-};
-
-
-
 struct EventAccepted {
     // Negative prices are not allowed. When printing to event stream, we set price=MKT by keeping the price null.
     OrderId id;

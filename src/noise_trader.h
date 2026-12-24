@@ -5,15 +5,32 @@
 #ifndef RIPTIDE_NOISE_TRADER_H
 #define RIPTIDE_NOISE_TRADER_H
 #include <random>
+#include<map>
+#include "types.h"
+#include "order_book.h"
 
 class NoiseTrader {
-// Sends random buys and sells
 public:
-    NoiseTrader(const int seed): rng(seed) {};
-    void nextOrder {
-    }
+    explicit NoiseTrader(const unsigned seed);
+    Order nextOrder(const OrderBook& orderBook, OrderId orderId);
+    void onEvent(const Event& event);
+    OrderId cancelRandomOrder(const OrderBook& orderBook);
+
+    bool emptyIdStore() { return idStore.empty(); }
+
 private:
+    Side randomSide();
+    OrderType randomOrderType();
+    Price generateNaivePrice(const OrderBook& orderBook);
+    Quantity randomQuantity();
+
     std::mt19937 rng;
+    std::bernoulli_distribution coinFlip{0.5};
+
+    std::discrete_distribution<int> orderTypeDistribution{{20, 70, 10}}; // Market : Limit : IOC
+    std::uniform_int_distribution<int> orderQuantityDistribution{1, 10}; // Between 1 and 10 Qty of order
+
+    std::unordered_map<OrderId, Quantity> idStore;
 };
 
 #endif //RIPTIDE_NOISE_TRADER_H

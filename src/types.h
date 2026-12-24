@@ -65,8 +65,6 @@ inline std::string to_string(const CancellationReason cancellationReason) {
     return "Unknown";
 }
 
-
-// TODO: change to a class with a constructor, then refactor what is broken. I be able to construct without having to type in remainingQuantity because that may be broken.
 struct Order {
     OrderId id;
     Side side;

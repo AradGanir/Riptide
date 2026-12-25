@@ -219,3 +219,31 @@ TEST(Events, ModifyThatCrossesIsAcceptedBeforeItFills) {
         EventBookUpdate{Side::Buy, 105, 5},
     });
 }
+
+// Tickets 01 and 04: both sides must publish the same events, mirrored.
+TEST(Events, SweepingTwoLevelsLooksTheSameFromBothSides) {
+    for (Side resting : {Side::Buy, Side::Sell}) {
+        SCOPED_TRACE(name(resting));
+        const bool buying = resting == Side::Sell;  // the incoming order's side
+        const Side incoming = buying ? Side::Buy : Side::Sell;
+        const Price second = buying ? 101 : 99;
+        const auto fill = [&](OrderId restingId, Price price) {
+            return buying ? EventFilled{3, restingId, 10, price} : EventFilled{restingId, 3, 10, price};
+        };
+
+        OrderBook book;
+        add(book, 1, resting, OrderType::Limit, 10, 100);
+        add(book, 2, resting, OrderType::Limit, 10, second);
+        book.clearEventBuffer();
+
+        add(book, 3, incoming, OrderType::Limit, 25, second);
+        expectEvents(book, {
+            EventAccepted{3, incoming, OrderType::Limit, 25, second},
+            fill(1, 100),
+            EventBookUpdate{resting, 100, 0},
+            fill(2, second),
+            EventBookUpdate{resting, second, 0},
+            EventBookUpdate{incoming, second, 5},
+        });
+    }
+}

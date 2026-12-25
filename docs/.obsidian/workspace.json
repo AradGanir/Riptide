@@ -11,20 +11,17 @@
             "id": "e6e361a493629d8a",
             "type": "leaf",
             "state": {
-              "type": "kanban",
+              "type": "markdown",
               "state": {
-                "file": "todo.md",
-                "kanbanViewState": {
-                  "kanban-plugin": "board",
-                  "list-collapse": [
-                    false,
-                    false,
-                    false
-                  ]
-                }
+                "file": "Plans/Code Cleanup 12-25-26/Tickets/08 Replace get_if chains with std visit.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
-              "icon": "lucide-trello",
-              "title": "todo"
+              "icon": "lucide-file",
+              "title": "08 Replace get_if chains with std visit"
             }
           }
         ]
@@ -195,10 +192,27 @@
       "obsidian-kanban:Create new board": false
     }
   },
-  "active": "fb1e935310f252ff",
+  "active": "e6e361a493629d8a",
   "lastOpenFiles": [
-    "Untitled.md",
     "todo.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/12 Give traders names.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/11 Send rejections to the trader.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/10 Update on events, then act once.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/09 Traders return actions.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/07 Separate the step, order ID and time.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/06 Fix printBook on large values.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/04 Merge the buy and sell code.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/02 Stop addOrder changing the caller's order.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/01 Report trades once.md",
+    "Plans/Code Cleanup 12-25-26/CodeCleanup 12-25-26.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/08 Replace get_if chains with std visit.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/05 Put mid and spread in the book.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/03 Add the aggressor to EventFilled.md",
+    "Plans/Code Cleanup 12-25-26/Tickets",
+    "Untitled 1.md",
+    "Plans/Code Cleanup 12-25-26",
+    "Plans",
+    "Untitled.md",
     "Untitled.base"
   ]
 }

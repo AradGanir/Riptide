@@ -12,6 +12,11 @@ __pycache__/
 .venv/
 *.egg-info/
 
+docs/.obsidian
+docs/plans/
+docs/todo.md
+
+
 # macOS
 .DS_Store
 

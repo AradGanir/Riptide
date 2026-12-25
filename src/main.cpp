@@ -3,7 +3,7 @@
 #include "Simulator.h"
 
 constexpr unsigned int SEED = 42;
-constexpr long long ACTIONS = 100'000'000;
+constexpr long long ACTIONS = 1000000;
 
 int main() {
     Simulator simulator(SEED);

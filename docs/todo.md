@@ -6,14 +6,32 @@ kanban-plugin: board
 
 ## Now
 
-- [ ] Turn the order and trade metrics back on
 - [ ] Spread noise trader prices across the whole range
+- [ ] Long Term project vision
+
+
+## Code cleanup: order book
+
+- [ ] [[01 Report trades once|Report trades once]]
+- [ ] [[02 Stop addOrder changing the caller's order|Stop addOrder changing the caller's order]]
+- [ ] [[03 Add the aggressor to EventFilled|Add the aggressor to EventFilled]]
+- [ ] [[04 Merge the buy and sell code|Merge the buy and sell code]]
+- [ ] [[05 Put mid and spread in the book|Put mid and spread in the book]]
+- [ ] [[06 Fix printBook on large values|Fix printBook on large values]]
+
+
+## Code cleanup: events
+
+- [ ] [[07 Separate the step, order ID and time|Separate the step, order ID and time]]
+- [ ] [[08 Replace get_if chains with std visit|Replace get_if chains with std::visit]]
+- [ ] [[09 Traders return actions|Traders return actions]]
+- [ ] [[10 Update on events, then act once|Update on events, then act once]]
+- [ ] [[11 Send rejections to the trader|Send rejections to the trader]]
+- [ ] [[12 Give traders names|Give traders names]]
 
 
 ## Next: many traders
 
-- [ ] Traders return actions instead of touching the book
-- [ ] Simulator hands out every order ID
 - [ ] Traders only track their own orders
 - [ ] Run many traders in turns, in a random order
 - [ ] First market maker: fixed spread, tracks shares, cash and profit
@@ -51,6 +69,7 @@ kanban-plugin: board
 ## Done
 
 **Complete**
+- [x] Turn the order and trade metrics back on ✅ 2026-12-25
 - [x] Get the tests compiling again ✅ 2026-12-25
 - [x] Order book: limit, market, IOC, cancel, modify
 - [x] Event stream
@@ -63,6 +82,6 @@ kanban-plugin: board
 
 %% kanban:settings
 ```
-{"kanban-plugin":"board","list-collapse":[false,false,false]}
+{"kanban-plugin":"board","list-collapse":[false,false,false,false,false,false,false,false]}
 ```
 %%

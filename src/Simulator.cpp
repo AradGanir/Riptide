@@ -17,7 +17,7 @@ void Simulator::runBook(long long length) {
         }
         for (const Event& event : book.getEventBuffer()) {
             trader.onEvent(event);
-            //metrics.onEvent(event, id);
+            metrics.onEvent(event, id);
         }
         if (id % 100 == 0) metrics.sample(book, id);
         book.clearEventBuffer();

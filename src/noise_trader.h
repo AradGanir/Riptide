@@ -11,7 +11,7 @@
 
 class NoiseTrader {
 public:
-    explicit NoiseTrader(const unsigned seed);
+    explicit NoiseTrader(unsigned seed);
     Order nextOrder(const OrderBook& orderBook, OrderId orderId);
     void onEvent(const Event& event);
     OrderId cancelRandomOrder(const OrderBook& orderBook);
@@ -27,7 +27,7 @@ private:
     std::mt19937 rng;
     std::bernoulli_distribution coinFlip{0.5};
 
-    std::discrete_distribution<int> orderTypeDistribution{{20, 70, 10}}; // Market : Limit : IOC
+    std::discrete_distribution<int> orderTypeDistribution{{5, 90, 5}}; // Market : Limit : IOC
     std::uniform_int_distribution<int> orderQuantityDistribution{1, 10}; // Between 1 and 10 Qty of order
 
     std::unordered_map<OrderId, Quantity> idStore;

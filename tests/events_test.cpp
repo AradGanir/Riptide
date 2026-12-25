@@ -29,23 +29,6 @@ static const char* name(CancellationReason reason) {
     return "?";
 }
 
-static std::ostream& operator<<(std::ostream& out, const EventAccepted& e) {
-    out << "accepted: id=" << e.id << ", " << name(e.side) << ", " << name(e.type) << ", " << e.quantity << "@";
-    return e.price ? out << *e.price : out << "MKT";
-}
-static std::ostream& operator<<(std::ostream& out, const EventFilled& e) {
-    return out << "filled: buy=" << e.buyerId << ", sell=" << e.sellerId << ", " << e.quantity << "@" << e.price;
-}
-static std::ostream& operator<<(std::ostream& out, const EventReduced& e) {
-    return out << "reduced: id=" << e.id << ", newQty=" << e.newQuantity;
-}
-static std::ostream& operator<<(std::ostream& out, const EventCancelled& e) {
-    return out << "cancelled: id=" << e.id << ", qty=" << e.quantity << ", reason=" << name(e.reason);
-}
-static std::ostream& operator<<(std::ostream& out, const EventBookUpdate& e) {
-    return out << "book update: " << name(e.side) << ", " << e.price << ", total=" << e.newTotal;
-}
-
 // ---------------------------------------------------------------- helpers
 
 static void add(OrderBook& book, OrderId id, Side side, OrderType type, Quantity qty, Price price) {

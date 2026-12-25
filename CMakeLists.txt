@@ -19,6 +19,10 @@ add_executable(Riptide src/main.cpp
         src/noise_trader.cpp
         src/Simulator.cpp
         src/Simulator.h
+        src/tracker.cpp
+        src/tracker.h
+        src/market_maker.cpp
+        src/market_maker.h
 )
 
 

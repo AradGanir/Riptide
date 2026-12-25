@@ -10,7 +10,7 @@
 #include "event_buffer.h"
 #include <map>
 
-
+inline constexpr int maxOrderSize = 1'000'000'000;
 
 
 class OrderBook {
@@ -22,36 +22,59 @@ public:
     OrderResult<bool> cancelOrder(OrderId orderId);
     OrderResult<Trades> modifyOrder(OrderId orderId, Price price, Quantity quantity);
 
-    const int getBookSize() const {
-        return orders.size();
-    }
-
-    const std::optional<Price> getBestBid() const {
-        if (bids.empty()) return std::nullopt;
-        return bids.begin()->first;
-    }
-    const std::optional<Price> getBestAsk() const {
-        if (asks.empty()) return std::nullopt;
-        return asks.begin()->first;
-    }
-
-    const Quantity getQuantityAt(Side side, Price price) const;
-
+    int getBookSize() const {return static_cast<int>(orders.size());}
+    Quantity getQuantityAt(Side side, Price price) const;
+    const Buffer& getEventBuffer() const {return *eventBuffer.read();}
     void printBook() const;
     void printBuffer() const;
 
-    const Buffer& getEventBuffer() const {
-        return *eventBuffer.read();
+    std::optional<Price> getBestBid() const {
+        if (bids.empty()) return std::nullopt;
+        return bids.begin()->first;
     }
-
-    const void clearEventBuffer() {
+    std::optional<Price> getBestAsk() const {
+        if (asks.empty()) return std::nullopt;
+        return asks.begin()->first;
+    }
+    void clearEventBuffer() {
         if (eventBuffer.read()->empty()) return;
         eventBuffer.clear();
     }
 
-private:
-    int maxOrderSize = 1'000'000'000;
+    Quantity getBidQuantity() const {
+        Quantity i = 0;
+        for (const auto& [_, levelInfo] : bids) {
+            i += levelInfo.quantity;
+        }
+        return i;
+    }
 
+    Quantity getBidSize() const {
+        Quantity i = 0;
+        for (const auto& [_, levelInfo] : bids) {
+            i += levelInfo.orderList.size();
+        }
+        return i;
+    }
+
+    Quantity getAskQuantity() const {
+        if (asks.empty()) return 0;
+        Quantity i = 0;
+        for (const auto& [_, levelInfo] : asks) {
+            i += levelInfo.quantity;
+        }
+        return i;
+    }
+
+    Quantity getAskSize() const {
+        Quantity i = 0;
+        for (const auto& [_, levelInfo] : asks) {
+            i += levelInfo.orderList.size();
+        }
+        return i;
+    }
+
+private:
     std::map<Price, LevelInfo, std::greater<>> bids;
     std::map<Price, LevelInfo, std::less<>> asks;
     std::unordered_map<OrderId, OrderEntry> orders;

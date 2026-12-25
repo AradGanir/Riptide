@@ -213,7 +213,7 @@ std::string getCell(const std::string &str) {
     return spaces + str;
 }
 
-const Quantity OrderBook::getQuantityAt(Side side, Price price) const{
+Quantity OrderBook::getQuantityAt(Side side, Price price) const{
     if (side == Side::Buy) {
         if (auto it = bids.find(price); it != bids.end()) {
             return it->second.quantity;
@@ -241,9 +241,7 @@ void OrderBook::printBook() const{
     const auto bestAsk = getBestAsk();
 
     std::string label = " spread: n/a";
-    if (bestBid && bestAsk) {
-        label = std::format(" spread: {} ", *bestAsk - *bestBid);
-    }
+    if (getBestBid() && getBestAsk()) label = std::format(" spread: {} ", *bestAsk-*bestBid);
     std::cout << std::format("{:-^30}", label) << std::endl;
 
     for (const auto& [bidPrice, bidInfo] : bids) {

@@ -66,11 +66,11 @@ inline std::string to_string(const CancellationReason cancellationReason) {
 }
 
 struct Order {
-    OrderId id;
+    OrderId id{};
     Side side;
     OrderType orderType;
-    Price price;
-    Quantity initialQuantity;
+    Price price{};
+    Quantity initialQuantity{};
     Quantity remainingQuantity = initialQuantity;
 
     void Fill(Quantity quantity) {

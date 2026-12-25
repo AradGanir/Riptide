@@ -2,6 +2,7 @@
 // Created by Arad Ganir on 12/24/26.
 //
 #include "noise_trader.h"
+#include "utils.h"
 
 NoiseTrader::NoiseTrader(const unsigned seed) { rng.seed(seed); }
 
@@ -25,26 +26,22 @@ OrderId NoiseTrader::cancelRandomOrder(const OrderBook& orderBook) {
 
 // TODO: only works for one trader. When we add a second trader, will add EVERY accepted order into its own ownership. Addtly, will create orders when they dont exist.
 void NoiseTrader::onEvent(const Event& event) {
-    if (const auto* accepted = std::get_if<EventAccepted>(&event)) {
-        idStore[accepted->id] =  accepted->quantity;
-    } else if (const auto* filled = std::get_if<EventFilled>(&event)) {
-        idStore[filled->buyerId] -= filled->quantity;
-        if (idStore[filled->buyerId] == 0) {
-            idStore.erase(filled->buyerId);
-        }
-        idStore[filled->sellerId] -= filled->quantity;
-        if (idStore[filled->sellerId] == 0) {
-            idStore.erase(filled->sellerId);
-        }
-    } else if (const auto* reduced = std::get_if<EventReduced>(&event)) {
-        idStore[reduced->id] = reduced->newQuantity;
-    } else if (const auto* cancelled = std::get_if<EventCancelled>(&event)) {
-        idStore.erase(cancelled->id);
-    } else if (const auto* bookUpdate = std::get_if<EventBookUpdate>(&event)) {
-        return;
-    } else {
-        return;
-    }
+    std::visit(overloaded{
+        [this](const EventAccepted &accepted) { idStore[accepted.id] =  accepted.quantity; },
+        [this](const EventFilled &filled) {
+            idStore[filled.buyerId] -= filled.quantity;
+            if (idStore[filled.buyerId] == 0) {
+                idStore.erase(filled.buyerId);
+            }
+            idStore[filled.sellerId] -= filled.quantity;
+            if (idStore[filled.sellerId] == 0) {
+                idStore.erase(filled.sellerId);
+            }
+        },
+        [this](const EventReduced reduced) { idStore[reduced.id] = reduced.newQuantity; },
+        [this](const EventCancelled &cancelled) { idStore.erase(cancelled.id); },
+        [this](const EventBookUpdate &bookUpdate) { /* Handle book update event */ }
+    }, event);
 }
 
 // ------------------- HELPERS --------------------------

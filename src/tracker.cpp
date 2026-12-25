@@ -3,6 +3,7 @@
 //
 
 #include "tracker.h"
+#include "utils.h"
 
 void Tracker::sample(const OrderBook& book, const std::uint64_t step) {
     const auto bestBid = book.getBestBid();
@@ -27,58 +28,49 @@ void Tracker::sample(const OrderBook& book, const std::uint64_t step) {
 
 
 void Tracker::onEvent(const Event& event, const std::uint64_t step) {
-    if (const auto* accepted = std::get_if<EventAccepted>(&event)) {
-        acceptedOrders++;
-        liveOrders[accepted->id] = LiveOrder{step, accepted->type, accepted->quantity, accepted->quantity};
+    std::visit(overloaded {
+        [this, step](const EventAccepted &accepted) {
+            acceptedOrders++;
+            liveOrders[accepted.id] = LiveOrder{step, accepted.type, accepted.quantity, accepted.quantity};
+        },
+        [this, step](const EventFilled &filled) {
+            numberOfFills++;
+            totalQuantityTraded += filled.quantity;
+            runningTradeCost += filled.price * static_cast<Price>(filled.quantity);
+            lowestPrice = std::min(lowestPrice, filled.price);
+            highestPrice = std::max(highestPrice, filled.price);
+            lastPriceTraded = filled.price;
+        },
+        [this, step] (const EventReduced &reduced) {
+            LiveOrder& order = liveOrders.at(reduced.id);
+            order.original -= order.remaining - reduced.newQuantity;
+            order.remaining = reduced.newQuantity;
+        },
+        [this, step] (const EventCancelled &cancelled) {
+            const LiveOrder& order = liveOrders.at(cancelled.id);
+            const bool neverTraded = order.original == order.remaining;
 
-    } else if (const auto* filled = std::get_if<EventFilled>(&event)) {
-        numberOfFills++;
-        totalQuantityTraded += filled->quantity;
-        runningTradeCost += filled->price * static_cast<Price>(filled->quantity);
-        lowestPrice = std::min(lowestPrice, filled->price);
-        highestPrice = std::max(highestPrice, filled->price);
-        lastPriceTraded = filled->price;
-
-        // A fill changes two orders: the buyer's and the seller's
-        for (const OrderId id : {filled->buyerId, filled->sellerId}) {
-            LiveOrder& order = liveOrders.at(id);
-            order.remaining -= filled->quantity;
-            if (order.remaining == 0) {
-                completelyFilledOrders++;
-                liveOrders.erase(id);
+            switch (cancelled.reason) {
+                case CancellationReason::LeftoverOrder:
+                    cancelledLeftover++;
+                    break;
+                case CancellationReason::UserCancelled:
+                    cancelledByUser++;
+                    break;
+                case CancellationReason::OrderModification:
+                    cancelledOrderModification++;
+                    break;
             }
-        }
 
-    } else if (const auto* reduced = std::get_if<EventReduced>(&event)) {
-        // Lower both, so a shrink doesn't look like a trade
-        LiveOrder& order = liveOrders.at(reduced->id);
-        order.original -= order.remaining - reduced->newQuantity;
-        order.remaining = reduced->newQuantity;
-
-    } else if (const auto* cancelled = std::get_if<EventCancelled>(&event)) {
-        const LiveOrder& order = liveOrders.at(cancelled->id);
-        const bool neverTraded = order.original == order.remaining;
-
-        switch (cancelled->reason) {
-            case CancellationReason::LeftoverOrder:
-                cancelledLeftover++;
-                break;
-            case CancellationReason::UserCancelled:
-                cancelledByUser++;
-                break;
-            case CancellationReason::OrderModification:
-                cancelledOrderModification++;
-                break;
-        }
-
-        // A modify isn't the end of an order, so it doesn't count here
-        if (cancelled->reason != CancellationReason::OrderModification) {
-            if (neverTraded) cancelledWithoutTrading++;
-            else partiallyFilledCancelled++;
-        }
-        liveOrders.erase(cancelled->id);
-    }
-    // EventBookUpdate is ignored: sample() already reads the book
+            // A modify isn't the end of an order, so it doesn't count here
+            if (cancelled.reason != CancellationReason::OrderModification) {
+                if (neverTraded) cancelledWithoutTrading++;
+                else partiallyFilledCancelled++;
+            }
+            liveOrders.erase(cancelled.id);
+        },
+        [this, step] (const EventBookUpdate &bookUpdate) { /* No book update tracking */ }
+    }, event);
 }
 
 void Tracker::printMetrics() {

@@ -10,32 +10,28 @@ kanban-plugin: board
 - [ ] Long Term project vision
 
 
-## Code cleanup: order book
+## Structure rewrite
 
-- [ ] [[01 Report trades once|Report trades once]]
-- [ ] [[02 Stop addOrder changing the caller's order|Stop addOrder changing the caller's order]]
-- [ ] [[03 Add the aggressor to EventFilled|Add the aggressor to EventFilled]]
+- [ ] [[Step 0 Get the tests passing|Step 0: get the tests passing]]
+- [ ] [[Step 1 Define the messages|Step 1: define the messages]]
+- [ ] [[Step 2 Put the exchange in front of the book|Step 2: put the exchange in front of the book]]
+- [ ] [[Step 3 Change the trader interface|Step 3: change the trader interface]]
+- [ ] [[Step 4 Rewrite the simulator loop|Step 4: rewrite the simulator loop]]
+
+
+## After the rewrite
+
+- [ ] [[06 Fix printBook on large values|Fix printBook on large values (any time)]]
 - [ ] [[04 Merge the buy and sell code|Merge the buy and sell code]]
 - [ ] [[05 Put mid and spread in the book|Put mid and spread in the book]]
-- [ ] [[06 Fix printBook on large values|Fix printBook on large values]]
-
-
-## Code cleanup: events
-
-- [ ] [[07 Separate the step, order ID and time|Separate the step, order ID and time]]
-- [ ] [[08 Replace get_if chains with std visit|Replace get_if chains with std::visit]]
-- [ ] [[09 Traders return actions|Traders return actions]]
-- [ ] [[10 Update on events, then act once|Update on events, then act once]]
-- [ ] [[11 Send rejections to the trader|Send rejections to the trader]]
 - [ ] [[12 Give traders names|Give traders names]]
 
 
 ## Next: many traders
 
-- [ ] Traders only track their own orders
 - [ ] Run many traders in turns, in a random order
 - [ ] First market maker: fixed spread, tracks shares, cash and profit
-- [ ] Share and loss limits, enforced by the simulator
+- [ ] Share and loss limits, enforced by the exchange
 
 
 ## Later: a realistic market
@@ -69,6 +65,7 @@ kanban-plugin: board
 ## Done
 
 **Complete**
+- [x] [[08 Replace get_if chains with std visit|Replace get_if chains with std::visit]] ✅ 2026-12-25
 - [x] Turn the order and trade metrics back on ✅ 2026-12-25
 - [x] Get the tests compiling again ✅ 2026-12-25
 - [x] Order book: limit, market, IOC, cancel, modify

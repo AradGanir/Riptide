@@ -40,6 +40,16 @@ void Tracker::onEvent(const Event& event, const TimeStep step) {
             lowestPrice = std::min(lowestPrice, filled.price);
             highestPrice = std::max(highestPrice, filled.price);
             lastPriceTraded = filled.price;
+
+            // A fill changes two orders: the buyer's and the seller's
+            for (const OrderId id : {filled.buyerId, filled.sellerId}) {
+                LiveOrder& order = liveOrders.at(id);
+                order.remaining -= filled.quantity;
+                if (order.remaining == 0) {
+                    completelyFilledOrders++;
+                    liveOrders.erase(id);
+                }
+            }
         },
         [this, step] (const EventReduced &reduced) {
             LiveOrder& order = liveOrders.at(reduced.id);

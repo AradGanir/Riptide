@@ -13,7 +13,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Plans/Code Cleanup 12-25-26/Tickets/08 Replace get_if chains with std visit.md",
+                "file": "Plans/Code Cleanup 12-25-26/Tickets/Step 0 Get the tests passing.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": null,
@@ -21,7 +21,7 @@
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "08 Replace get_if chains with std visit"
+              "title": "Step 0 Get the tests passing"
             }
           }
         ]
@@ -194,25 +194,36 @@
   },
   "active": "e6e361a493629d8a",
   "lastOpenFiles": [
+    "Plans/Code Cleanup 12-25-26/Tickets/Step 4 Rewrite the simulator loop.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Step 3 Change the trader interface.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Step 2 Put the exchange in front of the book.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Step 1 Define the messages.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Step 0 Get the tests passing.md",
     "todo.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Absorbed/11 Send rejections to the trader.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Absorbed/10 Update on events, then act once.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Absorbed/09 Traders return actions.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Absorbed/07 Separate the step, order ID and time.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Absorbed/03 Add the aggressor to EventFilled.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Absorbed/02 Stop addOrder changing the caller's order.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Absorbed/01 Report trades once.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/Absorbed",
     "Plans/Code Cleanup 12-25-26/Tickets/12 Give traders names.md",
+    "Plans/Code Cleanup 12-25-26/CodeCleanup 12-25-26.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/07 Separate the step, order ID and time.md",
+    "Plans/Code Cleanup 12-25-26/Tickets/08 Replace get_if chains with std visit.md",
     "Plans/Code Cleanup 12-25-26/Tickets/11 Send rejections to the trader.md",
     "Plans/Code Cleanup 12-25-26/Tickets/10 Update on events, then act once.md",
     "Plans/Code Cleanup 12-25-26/Tickets/09 Traders return actions.md",
-    "Plans/Code Cleanup 12-25-26/Tickets/07 Separate the step, order ID and time.md",
     "Plans/Code Cleanup 12-25-26/Tickets/06 Fix printBook on large values.md",
     "Plans/Code Cleanup 12-25-26/Tickets/04 Merge the buy and sell code.md",
     "Plans/Code Cleanup 12-25-26/Tickets/02 Stop addOrder changing the caller's order.md",
     "Plans/Code Cleanup 12-25-26/Tickets/01 Report trades once.md",
-    "Plans/Code Cleanup 12-25-26/CodeCleanup 12-25-26.md",
-    "Plans/Code Cleanup 12-25-26/Tickets/08 Replace get_if chains with std visit.md",
     "Plans/Code Cleanup 12-25-26/Tickets/05 Put mid and spread in the book.md",
     "Plans/Code Cleanup 12-25-26/Tickets/03 Add the aggressor to EventFilled.md",
     "Plans/Code Cleanup 12-25-26/Tickets",
-    "Untitled 1.md",
     "Plans/Code Cleanup 12-25-26",
     "Plans",
-    "Untitled.md",
     "Untitled.base"
   ]
 }

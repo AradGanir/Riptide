@@ -69,17 +69,17 @@ TEST(Tracker, CountsEveryKindOfEvent) {
 TEST(NoiseTrader, RemembersOnlyLiveOrders) {
     NoiseTrader trader(1);
     OrderBook book;
-    trader.onEvent(EventAccepted{1, Side::Buy, OrderType::Limit, 10, 100});
-    trader.onEvent(EventAccepted{2, Side::Sell, OrderType::Limit, 4, 100});
-    trader.onEvent(EventFilled{1, 2, 4, 100});
+    trader.onEvent(EventAccepted{1, Side::Buy, OrderType::Limit, 10, 100}, 1);
+    trader.onEvent(EventAccepted{2, Side::Sell, OrderType::Limit, 4, 100},1);
+    trader.onEvent(EventFilled{1, 2, 4, 100}, 1);
     EXPECT_EQ(trader.cancelRandomOrder(book), 1u);  // the only one left, with 6
 
-    trader.onEvent(EventReduced{1, 3});
-    trader.onEvent(EventAccepted{3, Side::Sell, OrderType::Limit, 5, 100});
-    trader.onEvent(EventFilled{1, 3, 3, 100});
+    trader.onEvent(EventReduced{1, 3},1);
+    trader.onEvent(EventAccepted{3, Side::Sell, OrderType::Limit, 5, 100},1);
+    trader.onEvent(EventFilled{1, 3, 3, 100},1);
     EXPECT_EQ(trader.cancelRandomOrder(book), 3u);
 
-    trader.onEvent(EventCancelled{3, 2, CancellationReason::UserCancelled});
+    trader.onEvent(EventCancelled{3, 2, CancellationReason::UserCancelled},1);
     EXPECT_TRUE(trader.emptyIdStore());
 }
 

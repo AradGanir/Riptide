@@ -15,10 +15,11 @@
 class Simulator {
 public:
     Simulator(unsigned int);
-    void runBook(long long length);
-    void printBook() { book.printBook(); }
+    void runBook(const TimeStep length);
+    void printBook() const { book.printBook(); }
     void printMetrics() { metrics.printMetrics(); }
 private:
+    OrderId id = 0;
     NoiseTrader trader; // when we have multiple traders, manage traders with vector/list? TODO: NOT SURE YET
     OrderBook book;
     Tracker metrics;

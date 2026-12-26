@@ -25,7 +25,7 @@ OrderId NoiseTrader::cancelRandomOrder(const OrderBook& orderBook) {
 }
 
 // TODO: only works for one trader. When we add a second trader, will add EVERY accepted order into its own ownership. Addtly, will create orders when they dont exist.
-void NoiseTrader::onEvent(const Event& event) {
+void NoiseTrader::onEvent(const Event& event, const TimeStep step) {
     std::visit(overloaded{
         [this](const EventAccepted &accepted) { idStore[accepted.id] =  accepted.quantity; },
         [this](const EventFilled &filled) {

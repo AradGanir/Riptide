@@ -13,7 +13,7 @@ class NoiseTrader {
 public:
     explicit NoiseTrader(unsigned seed);
     Order nextOrder(const OrderBook& orderBook, OrderId orderId);
-    void onEvent(const Event& event);
+    void onEvent(const Event& event, const TimeStep step);
     OrderId cancelRandomOrder(const OrderBook& orderBook);
 
     bool emptyIdStore() { return idStore.empty(); }

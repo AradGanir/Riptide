@@ -27,7 +27,7 @@ void Tracker::sample(const OrderBook& book, const std::uint64_t step) {
 }
 
 
-void Tracker::onEvent(const Event& event, const std::uint64_t step) {
+void Tracker::onEvent(const Event& event, const TimeStep step) {
     std::visit(overloaded {
         [this, step](const EventAccepted &accepted) {
             acceptedOrders++;

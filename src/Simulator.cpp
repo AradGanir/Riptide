@@ -6,20 +6,23 @@
 
 Simulator::Simulator(const unsigned seed) : trader{seed}, rng {seed} {}
 // TODO: give simulator an ID distribution. That way, every single ID creation call defers here so we dont get any miscommunication
-void Simulator::runBook(long long length) {
-    for (OrderId id = 1; id <= length; ++id) {
+void Simulator::runBook(const TimeStep length) {
+    for (uint64_t timeStep = 1; timeStep < length; timeStep++) {
         if (OrderOrCancel(rng) || trader.emptyIdStore()) {
             Order order = trader.nextOrder(book, id);
+            id++;
             book.addOrder(order);
         } else {
-            OrderId id = trader.cancelRandomOrder(book);
-            book.cancelOrder(id);
+            OrderId cancelId = trader.cancelRandomOrder(book);
+            book.cancelOrder(cancelId);
         }
+
         for (const Event& event : book.getEventBuffer()) {
-            trader.onEvent(event);
-            metrics.onEvent(event, id);
+            trader.onEvent(event, timeStep);
+            metrics.onEvent(event, timeStep);
         }
-        if (id % 100 == 0) metrics.sample(book, id);
         book.clearEventBuffer();
+        if (timeStep % 100 == 0) metrics.sample(book, timeStep);
+        if (timeStep % (1'000'000) == 0) std::cout << "Simulated " << timeStep << " steps." << std::endl;
     }
 }

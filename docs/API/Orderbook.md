@@ -6,7 +6,7 @@ stores whatever is left of limit orders.
 ## Example
 ```CPP
 OrderBook book;
-Order ask{1, Side::Sell,
+Order ask{1, Side::Sell},
 OrderBook book;
 Order ask{1, Side::Sell, OrderType::Limit, 100, 10, 10};
 Order bid{2, Side::Buy,  OrderType::Limit, 105, 15, 15};

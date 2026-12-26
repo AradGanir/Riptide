@@ -24,6 +24,7 @@ add_executable(Riptide src/main.cpp
         src/market_maker.cpp
         src/market_maker.h
         src/utils.h
+        src/messages.h
 )
 
 

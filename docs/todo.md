@@ -12,11 +12,16 @@ kanban-plugin: board
 
 ## Structure rewrite
 
-- [ ] [[Step 0 Get the tests passing|Step 0: get the tests passing]]
 - [ ] [[Step 1 Define the messages|Step 1: define the messages]]
 - [ ] [[Step 2 Put the exchange in front of the book|Step 2: put the exchange in front of the book]]
 - [ ] [[Step 3 Change the trader interface|Step 3: change the trader interface]]
 - [ ] [[Step 4 Rewrite the simulator loop|Step 4: rewrite the simulator loop]]
+
+
+## rewrite done
+
+**Complete**
+- [ ] [[Step 0 Get the tests passing|Step 0: get the tests passing]]
 
 
 ## After the rewrite
@@ -79,6 +84,6 @@ kanban-plugin: board
 
 %% kanban:settings
 ```
-{"kanban-plugin":"board","list-collapse":[false,false,false,false,false,false,false,false]}
+{"kanban-plugin":"board","list-collapse":[false,false,false,false,false,false,false,false,false]}
 ```
 %%

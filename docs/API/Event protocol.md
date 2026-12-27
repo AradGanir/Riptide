@@ -1,6 +1,6 @@
 # Event protocol
 
-Status: proposed 2026-12-26, not yet confirmed or built
+Status: working choice since 2026-12-26, not yet confirmed. The structs and the aggressor on `EventFilled` are built, the exchange that sends the messages is not
 Covers: [[Step 1 Define the messages]]
 Used by: [[Step 2 Put the exchange in front of the book]], [[Step 3 Change the trader interface]]
 Board: [[todo]]
@@ -157,7 +157,7 @@ All seven types go in one variant, so a type the tracker doesn't handle still fa
 
 ### One change to the book's events
 
-`EventFilled` gains `aggressor`, a `Side`. The order ID isn't needed as well: the aggressor's order is `buyerId` if the side is buy, and `sellerId` if it is sell. The aggressor is always the order going through `addOrder`, which includes a modify that crosses.
+`EventFilled` has `aggressor`, a `Side`, as its first field. The order ID isn't needed as well: the aggressor's order is `buyerId` if the side is buy, and `sellerId` if it is sell. The aggressor is always the order going through `addOrder`, which includes a modify that crosses.
 
 ## Rules
 

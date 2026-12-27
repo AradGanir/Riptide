@@ -5,7 +5,7 @@
 #include <optional>
 #include <ostream>
 
-#include "../src/order_book.h"
+#include "../../src/order_book.h"
 
 // ---------------------------------------------------------------- printing, so failures are readable
 
@@ -84,7 +84,7 @@ TEST(Events, LimitOrderTradesThenRestsItsLeftover) {
     add(book, 2, Side::Buy, OrderType::Limit, 15, 105);
     expectEvents(book, {
         EventAccepted{2, Side::Buy, OrderType::Limit, 15, 105},  // the full 15, before any fills
-        EventFilled{2, 1, 10, 100},                              // at the resting price
+        EventFilled{Side::Buy, 2, 1, 10, 100},                   // at the resting price
         EventBookUpdate{Side::Sell, 100, 0},
         EventBookUpdate{Side::Buy, 105, 5},
     });
@@ -102,9 +102,9 @@ TEST(Events, IocUpdatesTheBookAfterEveryFillThenCancelsItsLeftover) {
     add(book, 2, Side::Buy, OrderType::IOC, 25, 100);
     expectEvents(book, {
         EventAccepted{2, Side::Buy, OrderType::IOC, 25, 100},
-        EventFilled{2, 1, 10, 100},
+        EventFilled{Side::Buy, 2, 1, 10, 100},
         EventBookUpdate{Side::Sell, 100, 10},
-        EventFilled{2, 3, 10, 100},
+        EventFilled{Side::Buy, 2, 3, 10, 100},
         EventBookUpdate{Side::Sell, 100, 0},
         EventCancelled{2, 5, CancellationReason::LeftoverOrder},
     });
@@ -119,14 +119,14 @@ TEST(Events, MarketOrderHasNoPriceAndCancelsOnlyARealLeftover) {
     add(book, 2, Side::Sell, OrderType::Market, 4, 999);
     expectEvents(book, {
         EventAccepted{2, Side::Sell, OrderType::Market, 4, std::nullopt},
-        EventFilled{1, 2, 4, 100},  // the buyer comes first, even when it was resting
+        EventFilled{Side::Sell, 1, 2, 4, 100},  // the buyer comes first, even when it was resting
         EventBookUpdate{Side::Buy, 100, 6},
     });
 
     add(book, 3, Side::Sell, OrderType::Market, 8, 0);
     expectEvents(book, {
         EventAccepted{3, Side::Sell, OrderType::Market, 8, std::nullopt},
-        EventFilled{1, 3, 6, 100},
+        EventFilled{Side::Sell, 1, 3, 6, 100},
         EventBookUpdate{Side::Buy, 100, 0},
         EventCancelled{3, 2, CancellationReason::LeftoverOrder},
     });
@@ -214,7 +214,7 @@ TEST(Events, ModifyThatCrossesIsAcceptedBeforeItFills) {
         EventCancelled{2, 10, CancellationReason::OrderModification},
         EventBookUpdate{Side::Buy, 90, 0},
         EventAccepted{2, Side::Buy, OrderType::Limit, 15, 105},  // the full 15, before any fills
-        EventFilled{2, 1, 10, 100},
+        EventFilled{Side::Buy, 2, 1, 10, 100},
         EventBookUpdate{Side::Sell, 100, 0},
         EventBookUpdate{Side::Buy, 105, 5},
     });
@@ -228,7 +228,7 @@ TEST(Events, SweepingTwoLevelsLooksTheSameFromBothSides) {
         const Side incoming = buying ? Side::Buy : Side::Sell;
         const Price second = buying ? 101 : 99;
         const auto fill = [&](OrderId restingId, Price price) {
-            return buying ? EventFilled{3, restingId, 10, price} : EventFilled{restingId, 3, 10, price};
+            return buying ? EventFilled{incoming, 3, restingId, 10, price} : EventFilled{incoming, restingId, 3, 10, price};
         };
 
         OrderBook book;

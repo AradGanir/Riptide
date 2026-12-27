@@ -39,9 +39,9 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 enable_testing()
-add_executable(riptide_tests tests/order_book_tests.cpp tests/fuzz_tests.cpp src/order_book.cpp
-        tests/events_test.cpp
-        tests/simulation_tests.cpp
+add_executable(riptide_tests tests/engine/order_book_tests.cpp tests/engine/fuzz_tests.cpp src/order_book.cpp
+        tests/engine/events_test.cpp
+        tests/simulation/simulation_tests.cpp
         src/noise_trader.cpp
         src/Simulator.cpp
         src/tracker.cpp

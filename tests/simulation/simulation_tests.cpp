@@ -4,7 +4,7 @@
 
 #include <string>
 
-#include "../src/Simulator.h"
+#include "../../src/Simulator.h"
 
 // ---------------------------------------------------------------- helpers
 
@@ -38,7 +38,7 @@ TEST(Tracker, CountsEveryKindOfEvent) {
     const Event events[] = {
         EventAccepted{1, Side::Buy, OrderType::Limit, 10, 100},
         EventAccepted{2, Side::Sell, OrderType::Limit, 4, 100},
-        EventFilled{1, 2, 4, 100},                                  // 2 is done, 1 has 6 left
+        EventFilled{Side::Sell, 1, 2, 4, 100},                      // 2 is done, 1 has 6 left
         EventBookUpdate{Side::Buy, 100, 6},
         EventReduced{1, 5},
         EventCancelled{1, 5, CancellationReason::UserCancelled},    // had traded
@@ -71,12 +71,12 @@ TEST(NoiseTrader, RemembersOnlyLiveOrders) {
     OrderBook book;
     trader.onEvent(EventAccepted{1, Side::Buy, OrderType::Limit, 10, 100}, 1);
     trader.onEvent(EventAccepted{2, Side::Sell, OrderType::Limit, 4, 100},1);
-    trader.onEvent(EventFilled{1, 2, 4, 100}, 1);
+    trader.onEvent(EventFilled{Side::Sell, 1, 2, 4, 100}, 1);
     EXPECT_EQ(trader.cancelRandomOrder(book), 1u);  // the only one left, with 6
 
     trader.onEvent(EventReduced{1, 3},1);
     trader.onEvent(EventAccepted{3, Side::Sell, OrderType::Limit, 5, 100},1);
-    trader.onEvent(EventFilled{1, 3, 3, 100},1);
+    trader.onEvent(EventFilled{Side::Sell, 1, 3, 3, 100},1);
     EXPECT_EQ(trader.cancelRandomOrder(book), 3u);
 
     trader.onEvent(EventCancelled{3, 2, CancellationReason::UserCancelled},1);

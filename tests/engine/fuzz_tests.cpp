@@ -15,7 +15,7 @@
 #include <variant>
 #include <vector>
 
-#include "../src/order_book.h"
+#include "../../src/order_book.h"
 
 // Stores only a list of resting orders, oldest first. Everything else is
 // worked out from scratch each time. Slow, but there is nothing to keep in sync.
@@ -168,6 +168,7 @@ private:
         EXPECT_EQ(sell->side, Side::Sell) << "order " << sell->id;
 
         // The incoming order is always the newest one. The other must be next in line.
+        EXPECT_EQ(e.aggressor, live.back().side);
         const Order& resting = buy == &live.back() ? *sell : *buy;
         EXPECT_EQ(e.price, resting.price);
         for (const Order& o : live) {

@@ -12,7 +12,7 @@
 #include "types.h"
 
 // accepted: id=x, side=Buy, Type=Type, x @ y
-// filled: buy=x, sell=y, qty@price
+// filled: aggressor=side, buy=x, sell=y, qty@price
 // Reduced id=x, newQty = y
 // Cancelled = id = x, qty = qty, reason=UserReason
 // BookUpdate: side, price, new quantity!
@@ -37,6 +37,7 @@ struct EventAccepted {
 };
 
 struct EventFilled {
+    Side aggressor; // Side of the incoming order. Its ID is buyerId for a buy, sellerId for a sell
     OrderId buyerId;
     OrderId sellerId;
     Quantity quantity;
@@ -46,6 +47,7 @@ struct EventFilled {
 
     friend auto& operator<<(std::ostream& os, const EventFilled& e) {
         return os << "filled: "
+                    << "aggressor=" << (e.aggressor == Side::Buy ? "buy" : "sell") << ", "
                     << "buyId= " << e.buyerId << ", "
                     << "sellerId= " << e.sellerId << ", "
                     << e.quantity << "@" << e.price << ".";

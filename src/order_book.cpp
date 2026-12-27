@@ -150,7 +150,7 @@ Trades OrderBook::matchOrders(Order& incoming) {
                 asksLevel.quantity -= qty;
                 Quantity newQuantity = asks[ask.price].quantity;
 
-                eventBuffer.append(EventFilled{incoming.id, ask.id, qty, ask.price});
+                eventBuffer.append(EventFilled{incoming.side, incoming.id, ask.id, qty, ask.price});
 
                 if (ask.remainingQuantity == 0) {
                     orders.erase(ask.id);
@@ -186,7 +186,7 @@ Trades OrderBook::matchOrders(Order& incoming) {
                     TradeInfo{incoming.id, bid.price, qty},
                 };
 
-                eventBuffer.append(EventFilled{bid.id, incoming.id, qty, bid.price});
+                eventBuffer.append(EventFilled{incoming.side, bid.id, incoming.id, qty, bid.price});
 
                 bidsLevel.quantity -= qty;
                 Quantity newQuantity = bids[bid.price].quantity;

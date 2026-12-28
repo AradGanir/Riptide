@@ -7,6 +7,9 @@
 #include "riptide/types.h"
 
 #include <utility>
+#include <format>
+#include <iostream>
+#include <ranges>
 
 std::optional<OrderError> OrderBook::orderValidation(Price price, Quantity quantity, OrderType type) {
     if (quantity <= 0 || quantity > maxOrderSize) return OrderError::QuantityInvalid;
@@ -135,6 +138,31 @@ void OrderBook::matchOrders(Order &incomingOrder) {
         if (bookLevel.empty()) bookSide.erase(bookPrice);
         if (incomingOrder.remainingQuantity == 0) break;
     }
+}
+
+void OrderBook::printBook() const {
+    const auto printRow = [](const auto& price, const auto& quantity, const auto& orderCount) {
+        std::cout << std::format("{:>8} | {:>8} | {:>8}\n", price, quantity, orderCount);
+    };
+
+    printRow("Price", "Qty", "ORDERS");
+
+    std::cout << "------------ ASKS ------------\n";
+    for (const auto& [price, level] : asks | std::views::reverse) {
+        printRow(price, level.totalQuantity(), level.orderCount());
+    }
+
+    const auto bestBid = getBestPrice(Side::Buy);
+    const auto bestAsk = getBestPrice(Side::Sell);
+
+    std::string label = " spread: n/a ";
+    if (bestBid && bestAsk) label = std::format(" spread: {} ", *bestAsk - *bestBid);
+    std::cout << std::format("{:-^30}\n", label);
+
+    for (const auto& [price, level] : bids) {
+        printRow(price, level.totalQuantity(), level.orderCount());
+    }
+    std::cout << "------------ BIDS ------------\n";
 }
 
 Events OrderBook::takeEvents() {

@@ -4,10 +4,12 @@
 
 #include "tracker.h"
 #include "utils.h"
+#include <format>
+#include <iostream>
 
 void Tracker::sample(const OrderBook& book, const std::uint64_t step) {
-    const auto bestBid = book.getBestBid();
-    const auto bestAsk = book.getBestAsk();
+    const auto bestBid = book.getBestPrice(Side::Buy);
+    const auto bestAsk = book.getBestPrice(Side::Sell);
 
     lastSpread = getSpread(book);
     lastMid = getMidPrice(book);
@@ -16,13 +18,13 @@ void Tracker::sample(const OrderBook& book, const std::uint64_t step) {
     s.step = step;
     s.spread = lastSpread;
     s.midPrices = lastMid;
-    s.qtyBestBid = bestBid ? book.getQuantityAt(Side::Buy, *bestBid) : 0;
-    s.qtyBestAsk = bestAsk ? book.getQuantityAt(Side::Sell, *bestAsk) : 0;
-    s.qtyAsks = book.getAskQuantity();
-    s.qtyOrdersAsks = book.getAskSize();
-    s.qtyBids = book.getBidQuantity();
-    s.qtyOrdersBids = book.getBidSize();
-    s.restingOrders = book.getBookSize();
+    s.qtyBestBid = bestBid ? book.quantityAt(Side::Buy, *bestBid) : 0;
+    s.qtyBestAsk = bestAsk ? book.quantityAt(Side::Sell, *bestAsk) : 0;
+    s.qtyAsks = book.totalQuantity(Side::Sell);
+    s.qtyOrdersAsks = book.orderCount(Side::Sell);
+    s.qtyBids = book.totalQuantity(Side::Buy);
+    s.qtyOrdersBids = book.orderCount(Side::Buy);
+    s.restingOrders = s.qtyOrdersBids + s.qtyOrdersAsks;
     samples.push_back(s);
 }
 
@@ -129,8 +131,8 @@ void Tracker::printMetrics() {
 }
 
 Price Tracker::getSpread(const OrderBook& book) {
-    const auto bestBid = book.getBestBid();
-    const auto bestAsk = book.getBestAsk();
+    const auto bestBid = book.getBestPrice(Side::Buy);
+    const auto bestAsk = book.getBestPrice(Side::Sell);
 
     if (bestBid && bestAsk) {
         return *bestAsk - *bestBid;
@@ -139,8 +141,8 @@ Price Tracker::getSpread(const OrderBook& book) {
 }
 
 double Tracker::getMidPrice(const OrderBook& book) const {
-    const auto bestBid = book.getBestBid();
-    const auto bestAsk = book.getBestAsk();
+    const auto bestBid = book.getBestPrice(Side::Buy);
+    const auto bestAsk = book.getBestPrice(Side::Sell);
 
     if (!bestBid || !bestAsk) return lastMid;
     return (*bestBid + *bestAsk) / 2.0;

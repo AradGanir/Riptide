@@ -6,11 +6,14 @@
 #define RIPTIDE_TYPES_H
 
 #include <cstdint>
+#include <string>
 #include <optional>
 
 using Price = std::int64_t;
 using Quantity = std::uint64_t;
 using OrderId = std::uint64_t;
+
+using TimeStep = std::uint64_t;
 
 enum class Side {
     Buy,
@@ -43,7 +46,7 @@ struct Order {
     OrderType type{};
     Price price{};
     Quantity initialQuantity{};
-    Quantity remainingQuantity{};
+    Quantity remainingQuantity = initialQuantity;
 
     void Fill(const Quantity quantity) {
         remainingQuantity -= quantity;

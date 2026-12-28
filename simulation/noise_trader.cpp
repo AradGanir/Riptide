@@ -3,6 +3,7 @@
 //
 #include "noise_trader.h"
 #include "utils.h"
+#include <array>
 
 NoiseTrader::NoiseTrader(const unsigned seed) { rng.seed(seed); }
 
@@ -55,8 +56,8 @@ OrderType NoiseTrader::randomOrderType() {
 }
 
 Price NoiseTrader::generateNaivePrice(const OrderBook& orderBook) {
-    Price bestBid = orderBook.getBestBid().value_or(100);
-    Price bestAsk = orderBook.getBestAsk().value_or(100);
+    Price bestBid = orderBook.getBestPrice(Side::Buy).value_or(100);
+    Price bestAsk = orderBook.getBestPrice(Side::Sell).value_or(100);
     Price price = (bestBid + bestAsk) / 2 + (coinFlip(rng) ? 5 : -5);
     return price;
 }

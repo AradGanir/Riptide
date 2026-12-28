@@ -4,7 +4,7 @@
 
 #include <string>
 
-#include "../../src/Simulator.h"
+#include "Simulator.h"
 
 // ---------------------------------------------------------------- helpers
 
@@ -90,7 +90,7 @@ TEST(Tracker, AverageSpreadSkipsAnEmptySide) {
     Tracker tracker;
     const auto addAndSample = [&](OrderId id, Side side, Price price) {
         Order order{id, side, OrderType::Limit, price, 1, 1};
-        EXPECT_TRUE(book.addOrder(order).ok());
+        EXPECT_EQ(book.addOrder(order), std::nullopt);
         tracker.sample(book, id);
     };
     addAndSample(1, Side::Buy, 100);   // no asks yet

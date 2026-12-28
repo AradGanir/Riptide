@@ -5,6 +5,8 @@
 #ifndef RIPTIDE_UTILS_H
 #define RIPTIDE_UTILS_H
 
+#include <cstdint>
+
 template<class... Ts>
 struct overloaded : Ts... {
     using Ts::operator()...;

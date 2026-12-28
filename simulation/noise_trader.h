@@ -5,9 +5,9 @@
 #ifndef RIPTIDE_NOISE_TRADER_H
 #define RIPTIDE_NOISE_TRADER_H
 #include <random>
-#include<map>
-#include "types.h"
-#include "order_book.h"
+#include <unordered_map>
+#include "riptide/types.h"
+#include "riptide/orderbook.h"
 
 class NoiseTrader {
 public:

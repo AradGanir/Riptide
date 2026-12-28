@@ -3,6 +3,7 @@
 //
 
 #include "Simulator.h"
+#include <iostream>
 
 Simulator::Simulator(const unsigned seed) : trader{seed}, rng {seed} {}
 // TODO: give simulator an ID distribution. That way, every single ID creation call defers here so we dont get any miscommunication
@@ -17,11 +18,10 @@ void Simulator::runBook(const TimeStep length) {
             book.cancelOrder(cancelId);
         }
 
-        for (const Event& event : book.getEventBuffer()) {
+        for (const Event& event : book.takeEvents()) {
             trader.onEvent(event, timeStep);
             metrics.onEvent(event, timeStep);
         }
-        book.clearEventBuffer();
         if (timeStep % 100 == 0) metrics.sample(book, timeStep);
         if (timeStep % (1'000'000) == 0) std::cout << "Simulated " << timeStep << " steps." << std::endl;
     }

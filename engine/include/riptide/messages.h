@@ -5,7 +5,7 @@
 #ifndef RIPTIDE_MESSAGES_H
 #define RIPTIDE_MESSAGES_H
 
-#include "types.h"
+#include "riptide/types.h"
 #include <optional>
 
 using ClientOrderId = std::uint64_t;

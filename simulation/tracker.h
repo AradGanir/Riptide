@@ -4,8 +4,10 @@
 
 #ifndef RIPTIDE_TRACKER_H
 #define RIPTIDE_TRACKER_H
+#include <limits>
 #include <unordered_map>
-#include "order_book.h" // TEMPORARY TO COMPILE
+#include <vector>
+#include "riptide/orderbook.h"
 
 struct LiveOrder {
     std::uint64_t startStep;

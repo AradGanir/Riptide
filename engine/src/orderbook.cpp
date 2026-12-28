@@ -18,6 +18,7 @@ std::optional<OrderError> OrderBook::orderValidation(Price price, Quantity quant
 std::optional<OrderError> OrderBook::addOrder(Order &order) {
     // Validation Steps
     if (orders.contains(order.id)) return OrderError::DuplicateId;
+    if (order.initialQuantity != order.remainingQuantity) return OrderError::QuantityInvalid;
     if (auto error = orderValidation(order.price, order.initialQuantity, order.type); error.has_value()) return error;
 
     // Market orders have no price, so the one passed in is not reported

@@ -43,6 +43,7 @@ include(GoogleTest)
 add_executable(riptide_tests
         tests/engine/book_view.h
         tests/engine/order_book_tests.cpp
+        tests/engine/events_test.cpp
         tests/engine/fuzz_tests.cpp
         engine/include/riptide/types.h
         engine/include/riptide/level.h
@@ -55,10 +56,9 @@ target_include_directories(riptide_tests PRIVATE engine/include) # allows #inclu
 target_link_libraries(riptide_tests PRIVATE GTest::gtest_main)
 gtest_discover_tests(riptide_tests)
 
-# Events and simulation still use the old book in src/. Both books are called OrderBook,
+# The simulation still uses the old book in src/. Both books are called OrderBook,
 # so they can't be in the same program.
 add_executable(riptide_old_book_tests
-        tests/engine/events_test.cpp
         tests/simulation/simulation_tests.cpp
         src/order_book.cpp
         src/noise_trader.cpp

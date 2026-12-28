@@ -1,45 +1,21 @@
-// Checks the exact events, in order, that the book appends for each action.
+// Checks the exact events, in order, that the book records for each action.
 
 #include <gtest/gtest.h>
 
 #include <optional>
-#include <ostream>
 
-#include "../../src/order_book.h"
-
-// ---------------------------------------------------------------- printing, so failures are readable
-
-static const char* name(Side side) { return side == Side::Buy ? "buy" : "sell"; }
-
-static const char* name(OrderType type) {
-    switch (type) {
-        case OrderType::Limit: return "limit";
-        case OrderType::Market: return "market";
-        case OrderType::IOC: return "IOC";
-    }
-    return "?";
-}
-
-static const char* name(CancellationReason reason) {
-    switch (reason) {
-        case CancellationReason::UserCancelled: return "user";
-        case CancellationReason::LeftoverOrder: return "leftover";
-        case CancellationReason::OrderModification: return "modify";
-    }
-    return "?";
-}
+#include "book_view.h"
 
 // ---------------------------------------------------------------- helpers
 
 static void add(OrderBook& book, OrderId id, Side side, OrderType type, Quantity qty, Price price) {
     Order order{id, side, type, price, qty, qty};
-    EXPECT_TRUE(book.addOrder(order).ok()) << "order " << id << " was rejected";
+    EXPECT_EQ(book.addOrder(order), std::nullopt) << "order " << id << " was rejected";
 }
 
-// Checks every event since the last check, then clears them.
-static void expectEvents(OrderBook& book, const Buffer& expected) {
-    EXPECT_EQ(book.getEventBuffer(), expected);
-    book.clearEventBuffer();
+// Checks every event since the last check. Taking them also clears them.
+static void expectEvents(OrderBook& book, const Events& expected) {
+    EXPECT_EQ(book.takeEvents(), expected);
 }
 
 // ---------------------------------------------------------------- step 1: accepted and resting
@@ -59,18 +35,18 @@ TEST(Events, RestingOrderIsAcceptedThenUpdatesItsLevel) {
     });
 }
 
-TEST(Events, RejectedActionsAppendNothing) {
+TEST(Events, RejectedActionsRecordNothing) {
     OrderBook book;
     add(book, 1, Side::Buy, OrderType::Limit, 10, 100);
-    book.clearEventBuffer();
+    book.takeEvents();
 
     Order noQuantity{2, Side::Buy, OrderType::Limit, 100, 0, 0};
     Order duplicate{1, Side::Sell, OrderType::Limit, 100, 5, 5};
-    EXPECT_FALSE(book.addOrder(noQuantity).ok());
-    EXPECT_FALSE(book.addOrder(duplicate).ok());
-    EXPECT_FALSE(book.cancelOrder(42).ok());
-    EXPECT_FALSE(book.modifyOrder(42, 100, 5).ok());
-    EXPECT_FALSE(book.modifyOrder(1, 0, 5).ok());
+    EXPECT_NE(book.addOrder(noQuantity), std::nullopt);
+    EXPECT_NE(book.addOrder(duplicate), std::nullopt);
+    EXPECT_NE(book.cancelOrder(42), std::nullopt);
+    EXPECT_NE(book.modifyOrder(42, 100, 5), std::nullopt);
+    EXPECT_NE(book.modifyOrder(1, 0, 5), std::nullopt);
     expectEvents(book, {});
 }
 
@@ -79,7 +55,7 @@ TEST(Events, RejectedActionsAppendNothing) {
 TEST(Events, LimitOrderTradesThenRestsItsLeftover) {
     OrderBook book;
     add(book, 1, Side::Sell, OrderType::Limit, 10, 100);
-    book.clearEventBuffer();
+    book.takeEvents();
 
     add(book, 2, Side::Buy, OrderType::Limit, 15, 105);
     expectEvents(book, {
@@ -97,7 +73,7 @@ TEST(Events, IocUpdatesTheBookAfterEveryFillThenCancelsItsLeftover) {
     add(book, 1, Side::Sell, OrderType::Limit, 10, 100);
     add(book, 3, Side::Sell, OrderType::Limit, 10, 100);
     add(book, 4, Side::Sell, OrderType::Limit, 10, 101);
-    book.clearEventBuffer();
+    book.takeEvents();
 
     add(book, 2, Side::Buy, OrderType::IOC, 25, 100);
     expectEvents(book, {
@@ -113,7 +89,7 @@ TEST(Events, IocUpdatesTheBookAfterEveryFillThenCancelsItsLeftover) {
 TEST(Events, MarketOrderHasNoPriceAndCancelsOnlyARealLeftover) {
     OrderBook book;
     add(book, 1, Side::Buy, OrderType::Limit, 10, 100);
-    book.clearEventBuffer();
+    book.takeEvents();
 
     // Fully filled, so nothing is cancelled. The price passed in must not leak out.
     add(book, 2, Side::Sell, OrderType::Market, 4, 999);
@@ -142,22 +118,22 @@ TEST(Events, CancelReportsWhatWasLeft) {
         add(book, 1, side, OrderType::Limit, 10, 100);
         add(book, 2, side, OrderType::Limit, 5, 100);
         add(book, 3, other, OrderType::Limit, 4, 100);  // order 1 has 6 left
-        book.clearEventBuffer();
+        book.takeEvents();
 
-        EXPECT_TRUE(book.cancelOrder(1).ok());
+        EXPECT_EQ(book.cancelOrder(1), std::nullopt);
         expectEvents(book, {
             EventCancelled{1, 6, CancellationReason::UserCancelled},
             EventBookUpdate{side, 100, 5},
         });
 
-        EXPECT_TRUE(book.cancelOrder(2).ok());
+        EXPECT_EQ(book.cancelOrder(2), std::nullopt);
         expectEvents(book, {
             EventCancelled{2, 5, CancellationReason::UserCancelled},
             EventBookUpdate{side, 100, 0},
         });
         // Reporting a total of 0 must not leave an empty level behind.
-        EXPECT_EQ(book.getBestBid(), std::nullopt);
-        EXPECT_EQ(book.getBestAsk(), std::nullopt);
+        EXPECT_EQ(bestPrice(book, Side::Buy), std::nullopt);
+        EXPECT_EQ(bestPrice(book, Side::Sell), std::nullopt);
     }
 }
 
@@ -167,9 +143,9 @@ TEST(Events, ShrinkingIsReducedNotCancelled) {
     OrderBook book;
     add(book, 1, Side::Sell, OrderType::Limit, 10, 100);
     add(book, 3, Side::Sell, OrderType::Limit, 10, 100);
-    book.clearEventBuffer();
+    book.takeEvents();
 
-    EXPECT_TRUE(book.modifyOrder(1, 100, 4).ok());
+    EXPECT_EQ(book.modifyOrder(1, 100, 4), std::nullopt);
     expectEvents(book, {
         EventReduced{1, 4},
         EventBookUpdate{Side::Sell, 100, 14},
@@ -179,9 +155,9 @@ TEST(Events, ShrinkingIsReducedNotCancelled) {
 TEST(Events, OtherModifiesAreCancelledThenAccepted) {
     OrderBook book;
     add(book, 1, Side::Sell, OrderType::Limit, 10, 100);
-    book.clearEventBuffer();
+    book.takeEvents();
 
-    EXPECT_TRUE(book.modifyOrder(1, 99, 10).ok());
+    EXPECT_EQ(book.modifyOrder(1, 99, 10), std::nullopt);
     expectEvents(book, {
         EventCancelled{1, 10, CancellationReason::OrderModification},
         EventBookUpdate{Side::Sell, 100, 0},
@@ -190,26 +166,23 @@ TEST(Events, OtherModifiesAreCancelledThenAccepted) {
     });
 }
 
-// ---------------------------------------------------------------- the buffer
+// ---------------------------------------------------------------- takeEvents
 
-TEST(Events, PileUpUntilCleared) {
+TEST(Events, PileUpUntilTaken) {
     OrderBook book;
     add(book, 1, Side::Buy, OrderType::Limit, 10, 100);
-    EXPECT_TRUE(book.cancelOrder(1).ok());
-    EXPECT_EQ(book.getEventBuffer().size(), 4u);
-    EXPECT_EQ(book.getEventBuffer().size(), 4u);  // reading doesn't clear them
-
-    book.clearEventBuffer();
-    EXPECT_TRUE(book.getEventBuffer().empty());
+    EXPECT_EQ(book.cancelOrder(1), std::nullopt);
+    EXPECT_EQ(book.takeEvents().size(), 4u);
+    EXPECT_TRUE(book.takeEvents().empty());
 }
 
 TEST(Events, ModifyThatCrossesIsAcceptedBeforeItFills) {
     OrderBook book;
     add(book, 1, Side::Sell, OrderType::Limit, 10, 100);
     add(book, 2, Side::Buy, OrderType::Limit, 10, 90);
-    book.clearEventBuffer();
+    book.takeEvents();
 
-    EXPECT_TRUE(book.modifyOrder(2, 105, 15).ok());
+    EXPECT_EQ(book.modifyOrder(2, 105, 15), std::nullopt);
     expectEvents(book, {
         EventCancelled{2, 10, CancellationReason::OrderModification},
         EventBookUpdate{Side::Buy, 90, 0},
@@ -234,7 +207,7 @@ TEST(Events, SweepingTwoLevelsLooksTheSameFromBothSides) {
         OrderBook book;
         add(book, 1, resting, OrderType::Limit, 10, 100);
         add(book, 2, resting, OrderType::Limit, 10, second);
-        book.clearEventBuffer();
+        book.takeEvents();
 
         add(book, 3, incoming, OrderType::Limit, 25, second);
         expectEvents(book, {

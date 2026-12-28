@@ -49,6 +49,7 @@ add_executable(riptide_tests
         engine/include/riptide/orderbook.h
         engine/src/level.cpp
         engine/src/orderbook.cpp
+        engine/include/riptide/events.h
 )
 target_include_directories(riptide_tests PRIVATE engine/include) # allows #include "riptide/..."
 target_link_libraries(riptide_tests PRIVATE GTest::gtest_main)

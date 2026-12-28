@@ -23,6 +23,20 @@ enum class OrderType {
     IOC, // Given a price, tries to fill as much as possible then cancels remaining
 };
 
+inline std::string to_string(const OrderType orderType) {
+    switch (orderType) {
+        case OrderType::Limit:
+            return "Limit";
+        case OrderType::Market:
+            return "Market";
+        case OrderType::IOC:
+            return "IOC";
+    }
+    return "Unknown";
+}
+
+
+
 struct Order {
     OrderId id{};
     Side side{};
@@ -57,4 +71,16 @@ enum class CancellationReason {
     OrderModification,
 };
 
+
+inline std::string to_string(const CancellationReason cancellationReason) {
+    switch (cancellationReason) {
+        case CancellationReason::UserCancelled:
+            return "UserCancelled";
+        case CancellationReason::LeftoverOrder:
+            return "LeftoverOrder";
+        case CancellationReason::OrderModification:
+            return "OrderModification";
+    }
+    return "Unknown";
+}
 #endif //RIPTIDE_TYPES_H

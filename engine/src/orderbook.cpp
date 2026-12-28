@@ -6,6 +6,8 @@
 
 #include "riptide/types.h"
 
+#include <utility>
+
 std::optional<OrderError> OrderBook::orderValidation(Price price, Quantity quantity, OrderType type) {
     if (quantity <= 0 || quantity > maxOrderSize) return OrderError::QuantityInvalid;
     // Market orders take any price, so theirs is ignored
@@ -18,28 +20,38 @@ std::optional<OrderError> OrderBook::addOrder(Order &order) {
     if (orders.contains(order.id)) return OrderError::DuplicateId;
     if (auto error = orderValidation(order.price, order.initialQuantity, order.type); error.has_value()) return error;
 
+    // Market orders have no price, so the one passed in is not reported
+    std::optional<Price> eventPrice = order.type == OrderType::Market ? std::nullopt : std::optional(order.price);
+    events.push_back(EventAccepted{order.id, order.side, order.type, order.initialQuantity, eventPrice});
+
     matchOrders(order);
     if (order.remainingQuantity == 0) return std::nullopt;
 
     if (order.type==OrderType::Market || order.type==OrderType::IOC) {
+        events.push_back(EventCancelled{order.id, order.remainingQuantity, CancellationReason::LeftoverOrder});
         return std::nullopt;
     }
 
     // Grab our trusty side.
     std::map<Price, Level, BestFirst>& bookSide = order.side == Side::Buy ? bids : asks;
     auto orderIterator = bookSide[order.price].add(order);
+    events.push_back(EventBookUpdate{order.side, order.price, bookSide[order.price].totalQuantity()});
     orders.insert({order.id, orderIterator});
     return std::nullopt;
 }
 
 void OrderBook::removeOrder(OrderId orderId, CancellationReason cancellationReason) {
     Level::Iterator& levelIterator = orders.at(orderId);
+    events.push_back(EventCancelled{orderId, levelIterator->remainingQuantity, cancellationReason});
 
-    std::map<Price, Level, BestFirst>& bookSide = levelIterator->side == Side::Buy ? bids : asks;
+    Side side = levelIterator->side;
     Price levelPrice = levelIterator->price;
+    std::map<Price, Level, BestFirst>& bookSide = side == Side::Buy ? bids : asks;
     Level& level = bookSide.at(levelPrice);
 
     level.remove(levelIterator); // type : Level
+    // After the remove, so the total no longer counts this order. The order is gone, so use the copies.
+    events.push_back(EventBookUpdate{side, levelPrice, level.totalQuantity()});
 
     if (level.empty()) {
         bookSide.erase(levelPrice);
@@ -66,7 +78,8 @@ std::optional<OrderError> OrderBook::modifyOrder(OrderId orderId, Price newPrice
         Quantity reducedBy = order->remainingQuantity - newQuantity;
         level.reduce(order, reducedBy);
 
-        // EVENT STUFF
+        events.push_back(EventReduced {orderId, newQuantity});
+        events.push_back(EventBookUpdate{order->side, order->price, level.totalQuantity()});
         return std::nullopt;
     }
     Order replacement{orderId, order->side, order->type, newPrice, newQuantity, newQuantity};
@@ -103,11 +116,19 @@ void OrderBook::matchOrders(Order &incomingOrder) {
         while (incomingOrder.remainingQuantity > 0 && !bookLevel.empty()) {
             auto& order = bookLevel.front();
             const Quantity qty = std::min(incomingOrder.remainingQuantity, order.remainingQuantity);
+
+            // Before fillFront, which destroys the resting order if it is fully filled
+            const bool buying = incomingOrder.side == Side::Buy;
+            const OrderId buyerId = buying ? incomingOrder.id : order.id;
+            const OrderId sellerId = buying ? order.id : incomingOrder.id;
+            events.push_back(EventFilled{incomingOrder.side, buyerId, sellerId, qty, bookPrice});
+
             if (qty == order.remainingQuantity) orders.erase(order.id);
             incomingOrder.Fill(qty);
             bookLevel.fillFront(qty);
 
-            // Here we would include the events code in a few minutes
+            // After fillFront, so the total is the new one
+            events.push_back(EventBookUpdate{buying ? Side::Sell : Side::Buy, bookPrice, bookLevel.totalQuantity()});
         }
 
         if (bookLevel.empty()) bookSide.erase(bookPrice);
@@ -115,3 +136,6 @@ void OrderBook::matchOrders(Order &incomingOrder) {
     }
 }
 
+Events OrderBook::takeEvents() {
+    return std::exchange(events, {});
+}

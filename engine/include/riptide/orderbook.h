@@ -8,6 +8,7 @@
 #include <map>
 #include "riptide/types.h"
 #include "riptide/level.h"
+#include "riptide/events.h"
 
 // Price is 4 decimal points extra, so (Price)10000 = $1.000.
 
@@ -26,12 +27,15 @@ public:
     std::optional<OrderError> addOrder(Order& order);
     std::optional<OrderError> cancelOrder(OrderId orderId);
     std::optional<OrderError> modifyOrder(OrderId orderId, Price newPrice, Quantity newQuantity);
+
+    Events takeEvents(); // Hands over every event since the last call and leaves the book's list empty
 private:
     std::map<Price, Level, BestFirst> bids{BestFirst(Side::Buy)};
     std::map<Price, Level, BestFirst> asks{BestFirst(Side::Sell)};
 
     std::unordered_map<OrderId, Level::Iterator> orders;
 
+    Events events = {};
     // Perhaps add an orderValidation?
 
     std::optional<OrderError> orderValidation(Price price, Quantity quantity, OrderType type);

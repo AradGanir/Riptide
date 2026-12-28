@@ -14,8 +14,8 @@ OrderResult<Trades> OrderBook::addOrder(Order& order) {
     if (orders.contains(order.id)) return {trades,OrderError::DuplicateId}; // How can i differentiate between reject + cancel?
     if (order.initialQuantity != order.remainingQuantity) return {trades, OrderError::IncompleteArrival};
     if (order.initialQuantity <= 0) return {trades, OrderError::QuantityNonPositive};
-    if (order.initialQuantity > maxOrderSize) return {trades, OrderError::QuantityTooLarge};
-    if (order.price <= 0 && !(order.orderType == OrderType::Market)) return {trades, OrderError::PriceNonPositive};
+    if (order.initialQuantity > maxOrderSize) return {trades, OrderError::QuantityInvalid};
+    if (order.price <= 0 && !(order.orderType == OrderType::Market)) return {trades, OrderError::PriceInvalid};
 
     // Attempt to match here
     std::optional<Price> streamPrice = (order.orderType == OrderType::Market) ? std::nullopt : std::optional(order.price);
@@ -98,9 +98,9 @@ OrderResult<bool> OrderBook::cancelOrder(const OrderId orderId) {
 
 OrderResult<Trades> OrderBook::modifyOrder(const OrderId orderId, const Price newPrice, const Quantity newQuantity) {
     if (!orderExists(orderId)) return {{}, OrderError::IdNotFound};
-    if (newPrice <= 0) return {{}, OrderError::PriceNonPositive};
+    if (newPrice <= 0) return {{}, OrderError::PriceInvalid};
     if (newQuantity == 0) return {{}, OrderError::QuantityNonPositive};
-    if (newQuantity > maxOrderSize) return {{}, OrderError::QuantityTooLarge};
+    if (newQuantity > maxOrderSize) return {{}, OrderError::QuantityInvalid};
 
     Order& order = *orders.at(orderId).it;
 

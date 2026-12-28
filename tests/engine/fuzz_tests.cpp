@@ -1,89 +1,76 @@
 // Sends the same random orders to OrderBook and to a simple reference book,
-// and fails at the first difference. A third book, rebuilt only from the events
-// that OrderBook publishes, must match too.
+// and fails at the first difference.
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdlib>
+#include <exception>
 #include <iostream>
 #include <string>
-#include <map>
 #include <optional>
 #include <random>
 #include <sstream>
-#include <utility>
-#include <variant>
 #include <vector>
 
-#include "../../src/order_book.h"
+#include "book_view.h"
 
 // Stores only a list of resting orders, oldest first. Everything else is
 // worked out from scratch each time. Slow, but there is nothing to keep in sync.
 class ReferenceBook {
 public:
-    OrderResult<Trades> addOrder(Order order) {
-        if (find(order.id)) return {{}, OrderError::DuplicateId};
-        if (order.remainingQuantity != order.initialQuantity) return {{}, OrderError::IncompleteArrival};
-        if (order.initialQuantity == 0) return {{}, OrderError::QuantityNonPositive};
-        if (order.initialQuantity > 1'000'000'000) return {{}, OrderError::QuantityTooLarge};
-        if (order.orderType != OrderType::Market && order.price <= 0) return {{}, OrderError::PriceNonPositive};
+    std::optional<OrderError> addOrder(Order order) {
+        if (find(order.id)) return OrderError::DuplicateId;
+        if (order.initialQuantity == 0) return OrderError::QuantityInvalid;
+        if (order.initialQuantity > 1'000'000'000) return OrderError::QuantityInvalid;
+        if (order.type != OrderType::Market && order.price <= 0) return OrderError::PriceInvalid;
 
-        Trades trades;
         while (order.remainingQuantity > 0) {
             const std::optional<std::size_t> match = bestMatch(order);
             if (!match) break;
 
             Order& other = resting[*match];
             const Quantity qty = std::min(order.remainingQuantity, other.remainingQuantity);
-            const TradeInfo mine{order.id, other.price, qty};
-            const TradeInfo theirs{other.id, other.price, qty};
-            trades.push_back(order.side == Side::Buy ? Trade{mine, theirs} : Trade{theirs, mine});
-
             order.remainingQuantity -= qty;
             other.remainingQuantity -= qty;
             if (other.remainingQuantity == 0) resting.erase(resting.begin() + *match);
         }
 
-        if (order.remainingQuantity > 0 && order.orderType == OrderType::Limit) resting.push_back(order);
-        return {trades, std::nullopt};
+        if (order.remainingQuantity > 0 && order.type == OrderType::Limit) resting.push_back(order);
+        return std::nullopt;
     }
 
-    OrderResult<bool> cancelOrder(OrderId id) {
+    std::optional<OrderError> cancelOrder(OrderId id) {
         const std::optional<std::size_t> index = find(id);
-        if (!index) return {false, OrderError::IdNotFound};
+        if (!index) return OrderError::IdNotFound;
         resting.erase(resting.begin() + *index);
-        return {true, std::nullopt};
-    }
-
-    std::optional<Price> getBest(Side side) const {
-        std::optional<Price> best;
-        for (const Order& o : resting) {
-            if (o.side == side && (!best || isBetter(side, o.price, *best))) best = o.price;
-        }
-        return best;
-    }
-
-    Quantity getQuantityAt(Side side, Price price) const {
-        Quantity total = 0;
-        for (const Order& o : resting) {
-            if (o.side == side && o.price == price) total += o.remainingQuantity;
-        }
-        return total;
+        return std::nullopt;
     }
 
     const std::vector<Order>& orders() const { return resting; }
 
-    OrderResult<Trades> modifyOrder(OrderId id, Price price, Quantity quantity) {
+    // One side's orders in the order they would trade: best price first, then oldest.
+    std::vector<Order> restingOrders(Side side) const {
+        std::vector<Order> result;
+        for (const Order& o : resting) {
+            if (o.side == side) result.push_back(o);
+        }
+        std::stable_sort(result.begin(), result.end(),
+                         [&](const Order& a, const Order& b) { return isBetter(side, a.price, b.price); });
+        return result;
+    }
+
+    std::optional<OrderError> modifyOrder(OrderId id, Price price, Quantity quantity) {
         const std::optional<std::size_t> index = find(id);
-        if (!index) return {{}, OrderError::IdNotFound};
-        if (price <= 0) return {{}, OrderError::PriceNonPositive};
-        if (quantity == 0) return {{}, OrderError::QuantityNonPositive};
-        if (quantity > 1'000'000'000) return {{}, OrderError::QuantityTooLarge};
+        if (!index) return OrderError::IdNotFound;
+        if (price <= 0) return OrderError::PriceInvalid;
+        if (quantity == 0) return OrderError::QuantityInvalid;
+        if (quantity > 1'000'000'000) return OrderError::QuantityInvalid;
 
         Order changed = resting[*index];
         if (price == changed.price && quantity <= changed.remainingQuantity) {
             resting[*index].remainingQuantity = quantity;  // keeps its place
-            return {{}, std::nullopt};
+            return std::nullopt;
         }
 
         changed.price = price;
@@ -115,121 +102,22 @@ private:
             const Order& o = resting[i];
             if (o.side == incoming.side) continue;
             // Too expensive for this buy, or too cheap for this sell. Market orders take any price.
-            if (incoming.orderType != OrderType::Market && isBetter(incoming.side, o.price, incoming.price)) continue;
+            if (incoming.type != OrderType::Market && isBetter(incoming.side, o.price, incoming.price)) continue;
             if (!best || isBetter(o.side, o.price, resting[*best].price)) best = i;
         }
         return best;
     }
 };
 
-// Rebuilds the book from events alone. It never sees the orders that were sent,
-// so anything missing or wrong in the events makes it differ from the real book.
-class RebuiltBook {
-public:
-    void apply(const Event& event) {
-        std::visit([this](const auto& e) { on(e); }, event);
-    }
-
-    // Every live order, oldest first.
-    const std::vector<Order>& orders() const { return live; }
-
-    // The last total announced for a level.
-    Quantity announcedTotal(Side side, Price price) const {
-        const auto it = announced.find({side, price});
-        return it == announced.end() ? 0 : it->second;
-    }
-
-private:
-    std::vector<Order> live;
-    std::map<std::pair<Side, Price>, Quantity> announced;
-
-    Order* find(OrderId id) {
-        for (Order& o : live) {
-            if (o.id == id) return &o;
-        }
-        ADD_FAILURE() << "event names order " << id << ", which is not live";
-        return nullptr;
-    }
-
-    void removeIfDone(OrderId id) {
-        std::erase_if(live, [&](const Order& o) { return o.id == id && o.remainingQuantity == 0; });
-    }
-
-    void on(const EventAccepted& e) {
-        EXPECT_EQ(e.price.has_value(), e.type != OrderType::Market) << "only market orders have no price";
-        live.push_back(Order{e.id, e.side, e.type, e.price.value_or(0), e.quantity, e.quantity});
-    }
-
-    void on(const EventFilled& e) {
-        Order* buy = find(e.buyerId);
-        Order* sell = find(e.sellerId);
-        if (!buy || !sell) return;
-        EXPECT_EQ(buy->side, Side::Buy) << "order " << buy->id;
-        EXPECT_EQ(sell->side, Side::Sell) << "order " << sell->id;
-
-        // The incoming order is always the newest one. The other must be next in line.
-        EXPECT_EQ(e.aggressor, live.back().side);
-        const Order& resting = buy == &live.back() ? *sell : *buy;
-        EXPECT_EQ(e.price, resting.price);
-        for (const Order& o : live) {
-            if (&o == &live.back() || o.side != resting.side) continue;
-            const bool better = o.side == Side::Buy ? o.price > resting.price : o.price < resting.price;
-            const bool older = o.price == resting.price && &o < &resting;
-            EXPECT_FALSE(better || older) << "order " << o.id << " was ahead of order " << resting.id;
-        }
-
-        EXPECT_LE(e.quantity, std::min(buy->remainingQuantity, sell->remainingQuantity));
-        buy->remainingQuantity -= std::min(e.quantity, buy->remainingQuantity);
-        sell->remainingQuantity -= std::min(e.quantity, sell->remainingQuantity);
-        removeIfDone(e.buyerId);
-        removeIfDone(e.sellerId);
-    }
-
-    void on(const EventReduced& e) {
-        if (Order* order = find(e.id)) order->remainingQuantity = e.newQuantity;  // keeps its place
-    }
-
-    void on(const EventCancelled& e) {
-        Order* order = find(e.id);
-        if (!order) return;
-        EXPECT_EQ(e.quantity, order->remainingQuantity) << "cancelled quantity of order " << e.id;
-        order->remainingQuantity = 0;
-        removeIfDone(e.id);
-    }
-
-    void on(const EventBookUpdate& e) {
-        Quantity total = 0;
-        for (const Order& o : live) {
-            if (o.side == e.side && o.price == e.price && o.orderType == OrderType::Limit) total += o.remainingQuantity;
-        }
-        EXPECT_EQ(e.newTotal, total) << "announced total at " << e.price;
-        announced[{e.side, e.price}] = e.newTotal;
-    }
-};
-
 static void expectSameOrders(const std::vector<Order>& actual, const std::vector<Order>& expected) {
-    ASSERT_EQ(actual.size(), expected.size()) << "number of live orders";
+    ASSERT_EQ(actual.size(), expected.size()) << "number of resting orders";
     for (std::size_t i = 0; i < actual.size(); ++i) {
-        SCOPED_TRACE("order " + std::to_string(i) + ", oldest first");
+        SCOPED_TRACE("order " + std::to_string(i) + ", next to trade first");
         EXPECT_EQ(actual[i].id, expected[i].id);
         EXPECT_EQ(actual[i].side, expected[i].side);
-        EXPECT_EQ(actual[i].orderType, expected[i].orderType);
+        EXPECT_EQ(actual[i].type, expected[i].type);
         EXPECT_EQ(actual[i].price, expected[i].price);
         EXPECT_EQ(actual[i].remainingQuantity, expected[i].remainingQuantity);
-    }
-}
-
-static void expectSameTrades(const Trades& actual, const Trades& expected) {
-    ASSERT_EQ(actual.size(), expected.size()) << "number of trades";
-    const auto same = [](const TradeInfo& a, const TradeInfo& b) {
-        EXPECT_EQ(a.orderId, b.orderId);
-        EXPECT_EQ(a.price, b.price);
-        EXPECT_EQ(a.quantity, b.quantity);
-    };
-    for (std::size_t i = 0; i < actual.size(); ++i) {
-        SCOPED_TRACE("trade " + std::to_string(i));
-        same(actual[i].GetBidTrade(), expected[i].GetBidTrade());
-        same(actual[i].GetAskTrade(), expected[i].GetAskTrade());
     }
 }
 
@@ -243,19 +131,27 @@ static void runFuzz(unsigned seed) {
 
     OrderBook book;
     ReferenceBook reference;
-    RebuiltBook rebuilt;
     OrderId nextId = 1;
     std::ostringstream log;  // printed only on failure
+
+    // Turns an exception from the book into a failure, so the log below still gets printed.
+    const auto attempt = [](auto action) -> std::optional<OrderError> {
+        try {
+            return action();
+        } catch (const std::exception& e) {
+            ADD_FAILURE() << "the book threw an exception: " << e.what();
+            return std::nullopt;
+        }
+    };
 
     for (int step = 0; step < steps; ++step) {
         const int action = random(1, 100);
         if (action <= 25) {
             const OrderId id = random(1, static_cast<int>(nextId));  // may be resting, gone or unused
             log << "cancel " << id << "\n";
-            const auto actual = book.cancelOrder(id);
+            const auto actual = attempt([&] { return book.cancelOrder(id); });
             const auto expected = reference.cancelOrder(id);
-            EXPECT_EQ(actual.Error, expected.Error);
-            EXPECT_EQ(actual.value, expected.value);
+            EXPECT_EQ(actual, expected);
         } else if (action <= 45) {
             OrderId id = random(1, static_cast<int>(nextId));
             Price price = random(1, maxPrice);
@@ -278,10 +174,9 @@ static void runFuzz(unsigned seed) {
             }
 
             log << "modify " << id << " price=" << price << " qty=" << qty << "\n";
-            const auto actual = book.modifyOrder(id, price, qty);
+            const auto actual = attempt([&] { return book.modifyOrder(id, price, qty); });
             const auto expected = reference.modifyOrder(id, price, qty);
-            EXPECT_EQ(actual.Error, expected.Error);
-            expectSameTrades(actual.value, expected.value);
+            EXPECT_EQ(actual, expected);
         } else {
             const Quantity qty = random(1, 20);
             const int kind = random(1, 100);
@@ -304,26 +199,15 @@ static void runFuzz(unsigned seed) {
                 << " initial=" << order.initialQuantity << " remaining=" << order.remainingQuantity << "\n";
 
             const auto expected = reference.addOrder(order);
-            const auto actual = book.addOrder(order);
-            EXPECT_EQ(actual.Error, expected.Error);
-            expectSameTrades(actual.value, expected.value);
+            const auto actual = attempt([&] { return book.addOrder(order); });
+            EXPECT_EQ(actual, expected);
         }
 
-        // Rebuild from this step's events, then compare every order, including its place in line.
-        for (const Event& event : book.getEventBuffer()) rebuilt.apply(event);
-        book.clearEventBuffer();
-        expectSameOrders(rebuilt.orders(), reference.orders());
-
-        EXPECT_EQ(book.getBestBid(), reference.getBest(Side::Buy));
-        EXPECT_EQ(book.getBestAsk(), reference.getBest(Side::Sell));
-        for (Price price = 1; price <= maxPrice; ++price) {
-            for (Side side : {Side::Buy, Side::Sell}) {
-                const Quantity actual = book.getQuantityAt(side, price);
-                EXPECT_EQ(actual, reference.getQuantityAt(side, price))
-                    << (side == Side::Buy ? "bids" : "asks") << " at " << price;
-                EXPECT_EQ(rebuilt.announcedTotal(side, price), actual)
-                    << "last book update for " << (side == Side::Buy ? "bids" : "asks") << " at " << price;
-            }
+        // Compare every resting order, including its place in line. A wrong trade shows up here too.
+        expectConsistent(book);
+        for (Side side : {Side::Buy, Side::Sell}) {
+            SCOPED_TRACE(std::string("resting ") + name(side) + " orders");
+            expectSameOrders(restingOrders(book, side), reference.restingOrders(side));
         }
 
         if (::testing::Test::HasFailure()) {

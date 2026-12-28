@@ -24,9 +24,9 @@ enum class OrderError {
     DuplicateId,
     IdNotFound,
     QuantityNonPositive,
-    PriceNonPositive,
+    PriceInvalid,
     IncompleteArrival,
-    QuantityTooLarge,
+    QuantityInvalid,
 };
 
 

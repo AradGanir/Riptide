@@ -27,8 +27,6 @@ add_executable(Riptide src/main.cpp
         src/messages.h
 )
 
-
-
 # --- Tests (GoogleTest) ---
 include(FetchContent)
 FetchContent_Declare(
@@ -39,14 +37,32 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 enable_testing()
-add_executable(riptide_tests tests/engine/order_book_tests.cpp tests/engine/fuzz_tests.cpp src/order_book.cpp
+include(GoogleTest)
+
+# The new order book in engine/
+add_executable(riptide_tests
+        tests/engine/book_view.h
+        tests/engine/order_book_tests.cpp
+        tests/engine/fuzz_tests.cpp
+        engine/include/riptide/types.h
+        engine/include/riptide/level.h
+        engine/include/riptide/orderbook.h
+        engine/src/level.cpp
+        engine/src/orderbook.cpp
+)
+target_include_directories(riptide_tests PRIVATE engine/include) # allows #include "riptide/..."
+target_link_libraries(riptide_tests PRIVATE GTest::gtest_main)
+gtest_discover_tests(riptide_tests)
+
+# Events and simulation still use the old book in src/. Both books are called OrderBook,
+# so they can't be in the same program.
+add_executable(riptide_old_book_tests
         tests/engine/events_test.cpp
         tests/simulation/simulation_tests.cpp
+        src/order_book.cpp
         src/noise_trader.cpp
         src/Simulator.cpp
         src/tracker.cpp
 )
-target_link_libraries(riptide_tests PRIVATE GTest::gtest_main)
-
-include(GoogleTest)
-gtest_discover_tests(riptide_tests)
+target_link_libraries(riptide_old_book_tests PRIVATE GTest::gtest_main)
+gtest_discover_tests(riptide_old_book_tests)

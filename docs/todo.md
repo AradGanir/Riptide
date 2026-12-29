@@ -7,6 +7,7 @@ kanban-plugin: board
 ## Now
 
 - [ ] Long Term project vision
+- [ ] add a market open message
 
 
 ## Structure rewrite

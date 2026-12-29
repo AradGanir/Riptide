@@ -33,7 +33,12 @@ struct PublicLevel {
     Price price; // Which price level
     Quantity newTotal; // Everything resting on level. 0 means level empty
 };
-using PublicMessage = std::variant<PublicTrade, PublicLevel>;
+
+struct PublicQuote {
+    Price bestBid;
+    Price bestAsk;
+};
+using PublicMessage = std::variant<PublicTrade, PublicLevel, PublicQuote>;
 // ------------ Private Messages ----------------
 // Sent only to the owner/s of a trade
 

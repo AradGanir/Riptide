@@ -34,6 +34,8 @@ public:
     TraderNumber registerTrader(std::vector<Message>& inbox);
 
     void printBook() { book.printBook(); }
+
+    void marketOpen();
 private:
     TraderNumber nextTraderNumber = 0;
     OrderId nextOrderId = 0;

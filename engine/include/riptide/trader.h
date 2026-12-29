@@ -27,6 +27,7 @@ protected:
     ClientOrderId placeOrder(Side side, OrderType orderType, std::optional<Price> price, Quantity quantity);
     void cancelOrder(ClientOrderId clientId) { exchange.cancelOrder(clientId, traderNumber); }
     void modify(ClientOrderId clientId, Price newPrice, Quantity newQuantity) { exchange.modifyOrder(clientId, newPrice, newQuantity, traderNumber); }
+    void wake();
 
     virtual void act() = 0;
     virtual void onPrivate(const PrivateMessage& message) {}

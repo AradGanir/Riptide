@@ -1,6 +1,6 @@
 # Event protocol
 
-Status: confirmed 2026-12-28. The structs and the aggressor on `EventFilled` are built, the exchange that sends the messages is not
+Status: confirmed 2026-12-28. `PublicQuote` was added 2026-12-29 and isn't built yet. The exchange sends the other public messages and all the private ones, but not the full stream yet
 Covers: [[Step 1 Define the messages]]
 Used by: [[Step 2 Put the exchange in front of the book]], [[Step 3 Change the trader interface]]
 Board: [[todo]]
@@ -12,7 +12,7 @@ This is what the exchange tells each participant, and when. The names and split 
 Confirmed 2026-12-28. The rest of this note assumes these four answers.
 
 1. **Traders number their own orders.** A trader never sees the book's `OrderId`. See [[#Order numbers]].
-2. **The public stream shows price levels and trades, with no order numbers.** Traders can't work out their exact place in a queue. ITCH does show every resting order, so this is a simplification.
+2. **The public stream shows the best prices, price levels and trades, with no order numbers.** Traders can't work out their exact place in a queue. ITCH does show every resting order, so this is a simplification.
 3. **A modify that moves an order reaches its owner as one message,** not as a cancel and then an accept.
 4. **The public trade shows the aggressor's side.** Real participants can work this out from ITCH, because an execution there refers to the resting order, whose side is already known.
 
@@ -27,8 +27,9 @@ Confirmed 2026-12-28. The rest of this note assumes these four answers.
 | Cancel, or a leftover dropped | nothing                 | `OrderCancelled`                             | `EventCancelled`                       |
 | Reject                        | nothing                 | `ActionRejected`                             | `RejectedAction`                       |
 | Price level changes           | `PublicLevel`           | nothing                                      | `EventBookUpdate`                      |
+| Best bid or ask changes       | `PublicQuote`           | nothing                                      | nothing                                |
 
-An accept, cancel or modify is only visible to the public through the price levels it changes. An IOC order that finds nothing to trade with is invisible to everyone but its sender.
+An accept, cancel or modify is only visible to the public through the price levels and best prices it changes. An IOC order that finds nothing to trade with is invisible to everyone but its sender.
 
 ## Order numbers
 
@@ -51,6 +52,18 @@ This answers two open questions. A trader learns an order's number by choosing i
 
 ## Public messages
 
+**`PublicQuote`** is the best bid and ask, which is all a trader needs for the mid and the spread.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `bestBid` | `optional<Price>` | Highest price anyone is bidding. Empty if there are no bids |
+| `bestAsk` | `optional<Price>` | Lowest price anyone is asking. Empty if there are no asks |
+
+- It is sent at most once per batch, as the last message, and only if either price differs from the last quote sent. Before the first quote, both count as empty.
+- It doesn't come from a book event. After the book has finished, the exchange reads both prices with `getBestPrice`. A sweep through several levels therefore sends one quote, with the prices it ends on.
+- Both prices are always sent, so a new quote replaces the old one completely.
+- It carries no quantities. A change in size at the best price sends a `PublicLevel` but no quote.
+
 **`PublicTrade`**
 
 | Field | Type | Meaning |
@@ -67,11 +80,14 @@ This answers two open questions. A trader learns an order's number by choosing i
 | `price` | `Price` | Which level |
 | `newTotal` | `Quantity` | Everything now resting there. 0 means the level is gone |
 
+These apply to `PublicTrade` and `PublicLevel`:
+
 - `newTotal` replaces the old total. It is not a change to add.
 - An order that sweeps several resting orders sends one trade and one level message for each.
 - Every trader starts with an empty book and receives every message from the start, so no snapshot is needed.
-- No message says what the best bid and ask are. When the best level empties, finding the next best takes the other levels, so each trader keeps its own copy of the levels. Step 3 writes that code once for all traders.
-- Totals include the reader's own orders. A market maker that takes the mid straight from this stream may be following its own quotes, so it has to subtract its open orders first.
+- Most traders can ignore `PublicLevel`, because the best prices come from `PublicQuote`. It is for a strategy that looks at quantities deeper in the book, which can then keep its own levels.
+
+Quotes and totals both include the reader's own orders. A market maker that takes the mid straight from `PublicQuote` may be following its own quotes. If its order is alone at the best price, the quote doesn't show the next price behind it. Finding that takes the levels, with its own open orders subtracted.
 
 ## Private messages
 
@@ -154,7 +170,7 @@ The full stream is every book event, unchanged and in the book's order, plus two
 - **`OrderAssigned`**: `OrderId`, trader number and `ClientOrderId`. It comes just before the order's first `EventAccepted`, and is how the tracker learns who owns the order. A modify keeps its `OrderId`, so it doesn't send another.
 - **`RejectedAction`**: trader number, plus the fields of `ActionRejected`.
 
-All seven types go in one variant, so a type the tracker doesn't handle still fails to compile. Keeping the book events unchanged means the book can be rebuilt from a saved run, as `RebuiltBook` in the fuzz test already does. The owner stays out of the book's events, so the book still never learns who owns an order.
+All seven types go in one variant, so a type the tracker doesn't handle still fails to compile. `PublicQuote` isn't one of them, because the best prices can be worked out from the book events. Keeping the book events unchanged means the book can be rebuilt from a saved run, as `RebuiltBook` in the fuzz test already does. The owner stays out of the book's events, so the book still never learns who owns an order.
 
 ### One change to the book's events
 
@@ -163,7 +179,7 @@ All seven types go in one variant, so a type the tracker doesn't handle still fa
 ## Rules
 
 1. **Batches.** Everything caused by one action is one batch. The exchange reads the events after the book has finished, and a trader acts only after its whole batch has arrived. Traders place their own orders. A request joins the back of the exchange's queue, and the exchange handles one at a time. A trader wakes when it receives messages, and reads its whole inbox before it acts. A rejected action's batch is just the reject.
-2. **Order.** Messages follow the order of the book's events. For one event, private messages come before the public one. `OrderReplaced` takes the place of the `EventAccepted`, after the message for the old level.
+2. **Order.** Messages follow the order of the book's events. For one event, private messages come before the public one. `OrderReplaced` takes the place of the `EventAccepted`, after the message for the old level. `PublicQuote` belongs to no single event, so it comes last in the batch.
 3. **Time.** It is passed alongside each message and isn't a field.
 4. **One source for each fact.** Shares, cash and open orders come only from private messages. Prices come only from public ones. A trader sees its own fill in both streams, so counting both would count it twice.
 5. **Trading with yourself.** If one trader owns both sides of a fill, it receives two `OrderFilled` messages, one per side. This will be common while there is only one noise trader.
@@ -171,7 +187,7 @@ All seven types go in one variant, so a type the tracker doesn't handle still fa
 
 ## Example: a market maker's quote is filled
 
-Trader 2 is the market maker. Its order 5 sells 10 @ 101 (`OrderId` 40). Trader 3's order 1 sells 10 @ 102 (`OrderId` 38). Trader 1 sends its order 7, a limit buy for 15 @ 102, which becomes `OrderId` 41.
+Trader 2 is the market maker. Its order 5 sells 10 @ 101 (`OrderId` 40). Trader 3's order 1 sells 10 @ 102 (`OrderId` 38). Trader 1 sends its order 7, a limit buy for 15 @ 102, which becomes `OrderId` 41. There are no other orders in the book.
 
 | Full stream | Private | Public |
 | --- | --- | --- |
@@ -181,6 +197,7 @@ Trader 2 is the market maker. Its order 5 sells 10 @ 101 (`OrderId` 40). Trader 
 | book update: sell 101, total 0 | | level: sell 101, total 0 |
 | filled: buyer 41, seller 38, 5 @ 102, aggressor buy | to 1: order 7 bought 5 @ 102, taker<br>to 3: order 1 sold 5 @ 102, maker | trade: 5 @ 102, aggressor buy |
 | book update: sell 102, total 5 | | level: sell 102, total 5 |
+| | | quote: no bid, ask 102 |
 
 What each one knows afterwards:
 
@@ -191,7 +208,7 @@ What each one knows afterwards:
 
 ## Example: a modify that moves a quote
 
-Trader 2 moves its order 6 (`OrderId` 43), a buy for 10, from 98 to 99. Nothing else is at either price.
+Trader 2 moves its order 6 (`OrderId` 43), a buy for 10, from 98 to 99. It is the only buy order, and the best ask is 101.
 
 | Full stream | Private, to 2 | Public |
 | --- | --- | --- |
@@ -199,6 +216,7 @@ Trader 2 moves its order 6 (`OrderId` 43), a buy for 10, from 98 to 99. Nothing 
 | book update: buy 98, total 0 | | level: buy 98, total 0 |
 | accepted: 43, buy limit 10 @ 99 | order 6 replaced, now 10 @ 99 | |
 | book update: buy 99, total 10 | | level: buy 99, total 10 |
+| | | quote: bid 99, ask 101 |
 
 The exchange doesn't pass on the `OrderModification` cancel. In the current book, the accept for the same order always follows in the same batch.
 

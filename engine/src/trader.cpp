@@ -45,6 +45,8 @@ void Trader::printMessage(const PublicMessage &message) const {
             std::cout << "public trade " << m.quantity << "@" << m.price << ", aggressor " << name(m.aggressor) << "\n";
         }, [](const PublicLevel& m) {
             std::cout << "public level "<< name(m.side) << " " << m.price << ", total " << m.newTotal << "\n";
+        }, [](const PublicQuote& m) {
+            std::cout << "public quote best bid " << m.bestBid << ", best ask " << m.bestAsk << "\n";
         }
     }, message);
 }
@@ -74,3 +76,8 @@ void Trader::printMessage(const PrivateMessage& message) const {
     }, message);
 }
 
+void Trader::wake() {
+    if (inbox.empty()) return;
+    processInbox();
+    act();
+}

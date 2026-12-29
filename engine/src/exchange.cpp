@@ -3,6 +3,19 @@
 //
 #include "riptide/exchange.h"
 #include "riptide/utils.h"
+void Exchange::marketOpen() {
+    pushPublicMessage(PublicLevel {
+        .side = Side::Buy,
+        .price = 100,
+        .newTotal = 0
+    });
+
+    pushPublicMessage(PublicLevel {
+        .side = Side::Sell,
+        .price = 100,
+        .newTotal = 0
+    });
+}
 
 void Exchange::placeOrder(OrderRequest& orderRequest, TraderNumber traderNumber) {
     OrderId orderId = nextOrderId++;
@@ -171,4 +184,8 @@ void Exchange::publishEvents() {
         },
     }, event);
     }
+    pushPublicMessage(PublicQuote {
+        .bestBid = book.getBestPrice(Side::Buy).value_or(0),
+        .bestAsk = book.getBestPrice(Side::Sell).value_or(0),
+    });
 }

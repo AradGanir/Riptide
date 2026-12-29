@@ -1,0 +1,79 @@
+//
+// Created by Arad Ganir on 12/28/26.
+//
+
+#include "noisetrader.h"
+#include "riptide/utils.h"
+
+void NoiseTrader::act(){
+    // With a probability of 90%, order/cancel, and act.
+    if (OrderOrCancel(rng) || idStore.empty()) {
+        Quantity randomQty = randomQuantity();
+        placeOrder(randomSide(), randomOrderType(), generateNaivePrice(), randomQty);
+    } else {
+        ClientOrderId clientId = pickRandomOrder();
+        cancelOrder(clientId);
+    }
+}
+
+void NoiseTrader::onPrivate(const PrivateMessage& message) {
+    std::visit(overloaded{
+        [this](const OrderAccepted& m) {
+            idStore[m.id] = m.quantity;
+        },
+        [this](const OrderFilled& m) {
+            idStore[m.orderId] -= m.quantity;
+            if (idStore[m.orderId] == 0) {
+                idStore.erase(m.orderId);
+            }
+        },
+        [this](const OrderReduced& m) {
+            idStore[m.orderId] -= m.newQuantity;
+            if (idStore[m.orderId] == 0) {
+                idStore.erase(m.orderId);
+            }
+        },
+        [this](const OrderReplaced& m) {
+            idStore[m.orderId] = m.newQuantity;
+        },
+        [this](const OrderCancelled& m) {
+            idStore.erase(m.orderId);
+        },
+        [this](const ActionRejected& m) {}
+    }, message);
+}
+void NoiseTrader::onPublic(const PublicMessage& message) {
+    std::visit(overloaded {
+        [this](const PublicTrade& m) {},
+        [this](const PublicLevel& m) {},
+        [this](const PublicQuote& m) {
+            Price bestAsk = m.bestAsk == 0 ? 100 : m.bestAsk;
+            Price bestBid = m.bestBid == 0 ? 100 : m.bestBid;
+            midPrice = (bestAsk+bestBid) / 2;
+        }
+    }, message);
+}
+ClientOrderId NoiseTrader::pickRandomOrder() {
+    std::uniform_int_distribution<std::size_t> distribution(0, idStore.size() - 1);
+    auto it = idStore.begin();
+    std::advance(it, distribution(rng));
+    return it->first;
+}
+
+Side NoiseTrader::randomSide() {
+    return coinFlip(rng) ? Side::Buy : Side::Sell;
+}
+
+OrderType NoiseTrader::randomOrderType() {
+    static constexpr std::array types{OrderType::Market, OrderType::Limit, OrderType::IOC};
+    return types[orderTypeDistribution(rng)];
+}
+// TODO: After we recreate the output, if one is empty, then we apply the coinflip to the existing market data not the 100 mark.
+Price NoiseTrader::generateNaivePrice() {
+    Price price = midPrice + (coinFlip(rng) ? 5 : -5);
+    return price;
+}
+
+Quantity NoiseTrader::randomQuantity() {
+    return orderQuantityDistribution(rng);
+}

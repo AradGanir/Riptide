@@ -86,4 +86,18 @@ inline std::string to_string(const CancellationReason cancellationReason) {
     }
     return "Unknown";
 }
+
+inline std::string to_string(const OrderError error) {
+    switch (error) {
+        case OrderError::DuplicateId:
+            return "DuplicateId";
+        case OrderError::IdNotFound:
+            return "IdNotFound";
+        case OrderError::PriceInvalid:
+            return "PriceInvalid";
+        case OrderError::QuantityInvalid:
+            return "QuantityInvalid";
+    }
+    return "Unknown";
+}
 #endif //RIPTIDE_TYPES_H

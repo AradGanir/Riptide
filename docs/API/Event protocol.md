@@ -1,15 +1,15 @@
 # Event protocol
 
-Status: working choice since 2026-12-26, not yet confirmed. The structs and the aggressor on `EventFilled` are built, the exchange that sends the messages is not
+Status: confirmed 2026-12-28. The structs and the aggressor on `EventFilled` are built, the exchange that sends the messages is not
 Covers: [[Step 1 Define the messages]]
 Used by: [[Step 2 Put the exchange in front of the book]], [[Step 3 Change the trader interface]]
 Board: [[todo]]
 
 This is what the exchange tells each participant, and when. The names and split follow Nasdaq: its public feed is [ITCH](https://nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHspecification.pdf) and its private order messages are [OUCH](https://www.nasdaqtrader.com/content/technicalsupport/specifications/TradingProducts/OUCH5.0.pdf). The messages stay plain structs in a `std::variant`, not bytes.
 
-## Choices to confirm
+## Choices
 
-The rest of this note assumes these four answers. Each can be changed on its own.
+Confirmed 2026-12-28. The rest of this note assumes these four answers.
 
 1. **Traders number their own orders.** A trader never sees the book's `OrderId`. See [[#Order numbers]].
 2. **The public stream shows price levels and trades, with no order numbers.** Traders can't work out their exact place in a queue. ITCH does show every resting order, so this is a simplification.
@@ -70,6 +70,7 @@ This answers two open questions. A trader learns an order's number by choosing i
 - `newTotal` replaces the old total. It is not a change to add.
 - An order that sweeps several resting orders sends one trade and one level message for each.
 - Every trader starts with an empty book and receives every message from the start, so no snapshot is needed.
+- No message says what the best bid and ask are. When the best level empties, finding the next best takes the other levels, so each trader keeps its own copy of the levels. Step 3 writes that code once for all traders.
 - Totals include the reader's own orders. A market maker that takes the mid straight from this stream may be following its own quotes, so it has to subtract its open orders first.
 
 ## Private messages
@@ -131,7 +132,7 @@ It doesn't say who was on the other side.
 | `id` | `ClientOrderId` | The order it was about |
 | `reason` | `OrderError` | |
 
-A trader can receive `IdNotFound`, `QuantityNonPositive`, `QuantityTooLarge` and `PriceNonPositive`. The exchange picks the `OrderId` and sets both quantities, so `DuplicateId` and `IncompleteArrival` would be bugs in the exchange.
+A trader can receive `IdNotFound`, `QuantityInvalid` and `PriceInvalid`. The exchange picks the `OrderId`, so `DuplicateId` would be a bug in the exchange. It also sets both quantities, so a `QuantityInvalid` caused by them being different would be one too.
 
 ### What each message does to an open order
 
@@ -161,7 +162,7 @@ All seven types go in one variant, so a type the tracker doesn't handle still fa
 
 ## Rules
 
-1. **Batches.** Everything caused by one action is one batch. The exchange reads the events after the book has finished, and a trader acts only after its whole batch has arrived. A rejected action's batch is just the reject.
+1. **Batches.** Everything caused by one action is one batch. The exchange reads the events after the book has finished, and a trader acts only after its whole batch has arrived. Traders place their own orders, and a request made while messages are going out waits in a queue until the batch is finished. A rejected action's batch is just the reject.
 2. **Order.** Messages follow the order of the book's events. For one event, private messages come before the public one. `OrderReplaced` takes the place of the `EventAccepted`, after the message for the old level.
 3. **Time.** It is passed alongside each message and isn't a field.
 4. **One source for each fact.** Shares, cash and open orders come only from private messages. Prices come only from public ones. A trader sees its own fill in both streams, so counting both would count it twice.

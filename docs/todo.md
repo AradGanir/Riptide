@@ -6,13 +6,11 @@ kanban-plugin: board
 
 ## Now
 
-- [ ] Spread noise trader prices across the whole range
 - [ ] Long Term project vision
 
 
 ## Structure rewrite
 
-- [ ] [[Step 1 Define the messages|Step 1: define the messages]]
 - [ ] [[Step 2 Put the exchange in front of the book|Step 2: put the exchange in front of the book]]
 - [ ] [[Step 3 Change the trader interface|Step 3: change the trader interface]]
 - [ ] [[Step 4 Rewrite the simulator loop|Step 4: rewrite the simulator loop]]
@@ -21,20 +19,20 @@ kanban-plugin: board
 ## rewrite done
 
 **Complete**
-- [ ] [[Step 0 Get the tests passing|Step 0: get the tests passing]]
+- [x] [[Step 0 Get the tests passing|Step 0: get the tests passing]] ✅ 2026-12-28
+- [x] [[Step 1 Define the messages|Step 1: define the messages]] ✅ 2026-12-28
+- [x] [[04 Merge the buy and sell code|Merge the buy and sell code]] ✅ 2026-12-28
+- [x] [[06 Fix printBook on large values|Fix printBook on large values]] ✅ 2026-12-28
 
 
 ## After the rewrite
 
-- [ ] [[06 Fix printBook on large values|Fix printBook on large values (any time)]]
-- [ ] [[04 Merge the buy and sell code|Merge the buy and sell code]]
-- [ ] [[05 Put mid and spread in the book|Put mid and spread in the book]]
 - [ ] [[12 Give traders names|Give traders names]]
 
 
 ## Next: many traders
 
-- [ ] Run many traders in turns, in a random order
+- [ ] Run many traders at once, each acting on messages and its own timers
 - [ ] First market maker: fixed spread, tracks shares, cash and profit
 - [ ] Share and loss limits, enforced by the exchange
 
@@ -44,7 +42,7 @@ kanban-plugin: board
 - [ ] Settings file for trader mix, volatility and order rates
 - [ ] Hidden "true" price that moves over time
 - [ ] Informed traders who can see the true price
-- [ ] Simulated clock with a delay per trader
+- [ ] Give each trader a delay
 - [ ] Save runs to a file and plot them
 - [ ] Check the market behaves like a real one
 

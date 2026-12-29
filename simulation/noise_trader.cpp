@@ -2,7 +2,7 @@
 // Created by Arad Ganir on 12/24/26.
 //
 #include "noise_trader.h"
-#include "utils.h"
+#include "../engine/include/riptide/utils.h"
 #include <array>
 
 NoiseTrader::NoiseTrader(const unsigned seed) { rng.seed(seed); }

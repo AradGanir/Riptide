@@ -7,9 +7,11 @@
 
 #include "riptide/types.h"
 #include <optional>
+#include <variant>
 
 using ClientOrderId = std::uint64_t;
 using TraderNumber = std::uint64_t; // TODO: move when defining what a trader IS.
+
 
 enum class ActionType {
     New,
@@ -31,7 +33,7 @@ struct PublicLevel {
     Price price; // Which price level
     Quantity newTotal; // Everything resting on level. 0 means level empty
 };
-
+using PublicMessage = std::variant<PublicTrade, PublicLevel>;
 // ------------ Private Messages ----------------
 // Sent only to the owner/s of a trade
 
@@ -58,7 +60,7 @@ struct OrderReduced {
 
 struct OrderReplaced {
     ClientOrderId orderId;
-    Price newPrice;
+    std::optional<Price> newPrice;
     Quantity newQuantity;
 };
 
@@ -74,6 +76,8 @@ struct ActionRejected {
     OrderError reason;
 };
 
+using PrivateMessage = std::variant<OrderAccepted, OrderFilled, OrderReduced, OrderReplaced, OrderCancelled, ActionRejected>;
+
 // ------------ Private Exchange Only Actions -------------
 struct OrderAssigned {
     OrderId orderId;
@@ -87,4 +91,9 @@ struct RejectedAction {
     ClientOrderId orderId;
     OrderError reason;
 };
+
+using ExchangeEvent = std::variant<OrderAssigned, RejectedAction>;
+using Message = std::variant<PrivateMessage, PublicMessage>;
+using Inbox = std::vector<Message>;
+
 #endif //RIPTIDE_MESSAGES_H

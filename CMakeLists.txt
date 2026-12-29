@@ -20,9 +20,7 @@ add_library(riptide_engine
 target_include_directories(riptide_engine PUBLIC engine/include) # allows #include "riptide/..."
 
 add_library(riptide_simulation
-        simulation/Simulator.cpp
-        simulation/tracker.cpp
-        simulation/noise_trader.cpp
+        engine/src/tracker.cpp
         simulation/market_maker.cpp
         simulation/traders/noisetrader.cpp
         simulation/traders/noisetrader.h
@@ -32,7 +30,8 @@ target_link_libraries(riptide_simulation PUBLIC riptide_engine)
 
 add_executable(simulate apps/simulate.cpp
         simulation/traders/noisetrader.cpp
-        simulation/traders/noisetrader.h)
+        simulation/traders/noisetrader.h
+)
 target_link_libraries(simulate PRIVATE riptide_simulation)
 
 # --- Tests (GoogleTest) ---

@@ -108,6 +108,10 @@ void Exchange::pushPrivateMessage(PrivateMessage message, TraderNumber traderNum
     }
 }
 
+void Exchange::pushTrackerMessage(Event event) {
+    metrics.onEvent(event);
+}
+
 // API note: Handle PRIVATE before PUBLIC. That way, a user handles their own and then matches if the next matches that same id?
 
 void Exchange::publishEvents() {
@@ -116,6 +120,7 @@ void Exchange::publishEvents() {
     for (const auto& event : events) {
         std::visit(overloaded{
         [this, &nextIsReplacement](const EventAccepted& e) {
+            pushTrackerMessage(e);
             Owner owner = orderOwners.at(e.id);
             if (nextIsReplacement) {
                 pushPrivateMessage(OrderReplaced {
@@ -134,6 +139,7 @@ void Exchange::publishEvents() {
             }, owner.trader);
             }
         },[this](const EventFilled& e) {
+            pushTrackerMessage(e);
             Owner buyer = orderOwners.at(e.buyerId);
             Owner seller = orderOwners.at(e.sellerId);
 
@@ -158,11 +164,13 @@ void Exchange::publishEvents() {
                 .price = e.price,
                 .quantity = e.quantity,});
         }, [this](const EventReduced& e) {
+            pushTrackerMessage(e);
             Owner owner = orderOwners.at(e.id);
             pushPrivateMessage(OrderReduced {
             .orderId = owner.clientId,
             .newQuantity = e.newQuantity,}, owner.trader);
         }, [this, &nextIsReplacement](const EventCancelled& e) {
+            pushTrackerMessage(e);
             // Side side, price price, quantity newTotal
             if (e.reason==CancellationReason::OrderModification) {
                 nextIsReplacement = true;
@@ -176,6 +184,7 @@ void Exchange::publishEvents() {
             }
 
         }, [this](const EventBookUpdate& e) {
+            pushTrackerMessage(e);
             pushPublicMessage(PublicLevel {
                 .side = e.side,
                 .price = e.price,

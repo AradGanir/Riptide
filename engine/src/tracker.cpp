@@ -2,8 +2,8 @@
 // Created by Arad Ganir on 12/24/26.
 //
 
-#include "tracker.h"
-#include "../engine/include/riptide/utils.h"
+#include "riptide/tracker.h"
+#include "riptide/utils.h"
 #include <format>
 #include <iostream>
 
@@ -29,13 +29,13 @@ void Tracker::sample(const OrderBook& book, const std::uint64_t step) {
 }
 
 
-void Tracker::onEvent(const Event& event, const TimeStep step) {
+void Tracker::onEvent(const Event& event) {
     std::visit(overloaded {
-        [this, step](const EventAccepted &accepted) {
+        [this](const EventAccepted &accepted) {
             acceptedOrders++;
-            liveOrders[accepted.id] = LiveOrder{step, accepted.type, accepted.quantity, accepted.quantity};
+            liveOrders[accepted.id] = LiveOrder{ accepted.type, accepted.quantity, accepted.quantity};
         },
-        [this, step](const EventFilled &filled) {
+        [this](const EventFilled &filled) {
             numberOfFills++;
             totalQuantityTraded += filled.quantity;
             runningTradeCost += filled.price * static_cast<Price>(filled.quantity);
@@ -53,12 +53,12 @@ void Tracker::onEvent(const Event& event, const TimeStep step) {
                 }
             }
         },
-        [this, step] (const EventReduced &reduced) {
+        [this] (const EventReduced &reduced) {
             LiveOrder& order = liveOrders.at(reduced.id);
             order.original -= order.remaining - reduced.newQuantity;
             order.remaining = reduced.newQuantity;
         },
-        [this, step] (const EventCancelled &cancelled) {
+        [this] (const EventCancelled &cancelled) {
             const LiveOrder& order = liveOrders.at(cancelled.id);
             const bool neverTraded = order.original == order.remaining;
 
@@ -81,7 +81,7 @@ void Tracker::onEvent(const Event& event, const TimeStep step) {
             }
             liveOrders.erase(cancelled.id);
         },
-        [this, step] (const EventBookUpdate &bookUpdate) { /* No book update tracking */ }
+        [this] (const EventBookUpdate &bookUpdate) { /* No book update tracking */ }
     }, event);
 }
 

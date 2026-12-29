@@ -8,8 +8,8 @@
 #include <map>
 #include "riptide/types.h"
 #include "riptide/messages.h"
-#include "riptide/events.h"
 #include "riptide/orderbook.h"
+#include "riptide/tracker.h"
 
 struct Owner {
     TraderNumber trader;
@@ -33,20 +33,24 @@ public:
     void publishEvents();
     TraderNumber registerTrader(std::vector<Message>& inbox);
 
-    void printBook() { book.printBook(); }
+    void printBook() const { book.printBook(); }
+    void printMetrics() { metrics.printMetrics(); }
 
     void marketOpen();
+
 private:
     TraderNumber nextTraderNumber = 0;
     OrderId nextOrderId = 0;
 
     OrderBook book;
+    Tracker metrics;
 
     std::unordered_map<TraderNumber, std::unordered_map<ClientOrderId, OrderId>> clientToOrder;
     std::unordered_map<OrderId, Owner> orderOwners;
 
     void pushPublicMessage(PublicMessage message);
     void pushPrivateMessage(PrivateMessage message, TraderNumber traderNumber);
+    void pushTrackerMessage(Event event);
 
     std::unordered_map<TraderNumber, Inbox*> inboxes;
 

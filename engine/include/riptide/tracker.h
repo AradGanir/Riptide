@@ -10,7 +10,6 @@
 #include "riptide/orderbook.h"
 
 struct LiveOrder {
-    std::uint64_t startStep;
     OrderType type;
     Quantity original;
     Quantity remaining;
@@ -35,7 +34,7 @@ struct Sample {
 class Tracker {
 public:
     void sample(const OrderBook& book, const std::uint64_t step);
-    void onEvent(const Event& event, const std::uint64_t step); // will have a certain recording for EVERY EVENT
+    void onEvent(const Event& event); // will have a certain recording for EVERY EVENT
     void printMetrics();
 private:
     std::unordered_map<OrderId, LiveOrder> liveOrders;

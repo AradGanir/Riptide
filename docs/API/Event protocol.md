@@ -162,7 +162,7 @@ All seven types go in one variant, so a type the tracker doesn't handle still fa
 
 ## Rules
 
-1. **Batches.** Everything caused by one action is one batch. The exchange reads the events after the book has finished, and a trader acts only after its whole batch has arrived. Traders place their own orders, and a request made while messages are going out waits in a queue until the batch is finished. A rejected action's batch is just the reject.
+1. **Batches.** Everything caused by one action is one batch. The exchange reads the events after the book has finished, and a trader acts only after its whole batch has arrived. Traders place their own orders. A request joins the back of the exchange's queue, and the exchange handles one at a time. A trader wakes when it receives messages, and reads its whole inbox before it acts. A rejected action's batch is just the reject.
 2. **Order.** Messages follow the order of the book's events. For one event, private messages come before the public one. `OrderReplaced` takes the place of the `EventAccepted`, after the message for the old level.
 3. **Time.** It is passed alongside each message and isn't a field.
 4. **One source for each fact.** Shares, cash and open orders come only from private messages. Prices come only from public ones. A trader sees its own fill in both streams, so counting both would count it twice.

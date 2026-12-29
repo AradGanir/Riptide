@@ -12,8 +12,8 @@ kanban-plugin: board
 ## Structure rewrite
 
 - [ ] [[Step 2 Put the exchange in front of the book|Step 2: put the exchange in front of the book]]
-- [ ] [[Step 3 Change the trader interface|Step 3: change the trader interface]]
-- [ ] [[Step 4 Rewrite the simulator loop|Step 4: rewrite the simulator loop]]
+- [ ] [[Step 3 Change the trader interface|Step 3: build traders on the base class]]
+- [ ] [[Step 4 Rewrite the simulator loop|Step 4: new simulator, same output as the old one]]
 
 
 ## rewrite done
@@ -27,12 +27,13 @@ kanban-plugin: board
 
 ## After the rewrite
 
+- [ ] Spread noise trader prices across the whole range
 - [ ] [[12 Give traders names|Give traders names]]
 
 
 ## Next: many traders
 
-- [ ] Run many traders at once, each acting on messages and its own timers
+- [ ] Run many traders at once, each waking when it receives a message
 - [ ] First market maker: fixed spread, tracks shares, cash and profit
 - [ ] Share and loss limits, enforced by the exchange
 

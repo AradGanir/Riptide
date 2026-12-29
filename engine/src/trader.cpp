@@ -27,7 +27,15 @@ void Trader::processInbox() {
     const Inbox messages = std::exchange(inbox, {});
     for (const auto& message : messages) {
         std::cout << "trader " << traderNumber << ": ";
-        std::visit([this](const auto& m) { printMessage(m); }, message);
+        std::visit(overloaded {
+            [this](const PrivateMessage& m) {
+                // onPrivate(m);
+                printMessage(m);
+            }, [this](const PublicMessage& m) {
+                // onPublic(m);
+                printMessage(m);
+            }
+        }, message);
     }
 }
 

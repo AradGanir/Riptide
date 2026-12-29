@@ -10,7 +10,7 @@
 
 class NoiseTrader : public Trader {
 public:
-    NoiseTrader(Exchange& exchange, unsigned seed) : Trader{exchange} {}
+    NoiseTrader(Exchange& exchange, unsigned seed) : Trader{exchange}, rng{seed}, actionRng{seed} {}
     void act() override;
 private:
     OrderId pickRandomOrder();
@@ -24,6 +24,7 @@ private:
     void onPublic(const PublicMessage& message) override;
 
     std::mt19937 rng;
+    std::mt19937 actionRng; // Only for the choice between a new order and a cancel
     std::bernoulli_distribution coinFlip{0.5};
 
     std::discrete_distribution<int> orderTypeDistribution{{5, 90, 5}}; // Market : Limit : IOC

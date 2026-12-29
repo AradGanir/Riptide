@@ -11,26 +11,17 @@
             "id": "e6e361a493629d8a",
             "type": "leaf",
             "state": {
-              "type": "kanban",
+              "type": "markdown",
               "state": {
-                "file": "todo.md",
-                "kanbanViewState": {
-                  "kanban-plugin": "board",
-                  "list-collapse": [
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false
-                  ]
-                }
+                "file": "Plans/Code Cleanup 12-25-26/Tickets/Step 4 Rewrite the simulator loop.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
-              "icon": "lucide-trello",
-              "title": "todo"
+              "icon": "lucide-file",
+              "title": "Step 4 Rewrite the simulator loop"
             }
           }
         ]
@@ -203,12 +194,12 @@
   },
   "active": "e6e361a493629d8a",
   "lastOpenFiles": [
+    "todo.md",
     "Plans/Code Cleanup 12-25-26/Tickets/Step 2 Put the exchange in front of the book.md",
     "Plans/Code Cleanup 12-25-26/Tickets/Step 1 Define the messages.md",
     "Plans/Code Cleanup 12-25-26/Tickets/Step 4 Rewrite the simulator loop.md",
     "API/Event protocol.md",
     "API/Orderbook.md",
-    "todo.md",
     "Plans/Code Cleanup 12-25-26/Tickets/Absorbed/05 Put mid and spread in the book.md",
     "Plans/Code Cleanup 12-25-26/Tickets/Step 0 Get the tests passing.md",
     "Plans/Code Cleanup 12-25-26/CodeCleanup 12-25-26.md",

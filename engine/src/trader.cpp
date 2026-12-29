@@ -26,15 +26,9 @@ ClientOrderId Trader::placeOrder(Side side, OrderType orderType, std::optional<P
 void Trader::processInbox() {
     const Inbox messages = std::exchange(inbox, {});
     for (const auto& message : messages) {
-        std::cout << "trader " << traderNumber << ": ";
         std::visit(overloaded {
-            [this](const PrivateMessage& m) {
-                // onPrivate(m);
-                printMessage(m);
-            }, [this](const PublicMessage& m) {
-                // onPublic(m);
-                printMessage(m);
-            }
+            [this](const PrivateMessage& m) { onPrivate(m); },
+            [this](const PublicMessage& m) { onPublic(m); }
         }, message);
     }
 }

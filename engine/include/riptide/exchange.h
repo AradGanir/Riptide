@@ -37,6 +37,7 @@ public:
     void printMetrics() { metrics.printMetrics(); }
 
     void marketOpen();
+    void sampleMetrics(std::uint64_t step) { metrics.sample(book, step); }
 
 private:
     TraderNumber nextTraderNumber = 0;

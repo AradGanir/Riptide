@@ -6,10 +6,14 @@
 #include "riptide/utils.h"
 
 void NoiseTrader::act(){
-    // With a probability of 90%, order/cancel, and act.
-    if (OrderOrCancel(rng) || idStore.empty()) {
-        Quantity randomQty = randomQuantity();
-        placeOrder(randomSide(), randomOrderType(), generateNaivePrice(), randomQty);
+    // 90% new order, 10% cancel
+    if (OrderOrCancel(actionRng) || idStore.empty()) {
+        // One at a time, because C++ doesn't fix the order of calls inside an argument list
+        const Side side = randomSide();
+        const OrderType type = randomOrderType();
+        const Price price = generateNaivePrice();
+        const Quantity quantity = randomQuantity();
+        placeOrder(side, type, price, quantity);
     } else {
         ClientOrderId clientId = pickRandomOrder();
         cancelOrder(clientId);

@@ -4,17 +4,7 @@
 #include "riptide/exchange.h"
 #include "riptide/utils.h"
 void Exchange::marketOpen() {
-    pushPublicMessage(PublicLevel {
-        .side = Side::Buy,
-        .price = 100,
-        .newTotal = 0
-    });
-
-    pushPublicMessage(PublicLevel {
-        .side = Side::Sell,
-        .price = 100,
-        .newTotal = 0
-    });
+    pushPublicMessage(PublicQuote{.bestBid = 0, .bestAsk = 0}); // 0 means that side is empty
 }
 
 void Exchange::placeOrder(OrderRequest& orderRequest, TraderNumber traderNumber) {

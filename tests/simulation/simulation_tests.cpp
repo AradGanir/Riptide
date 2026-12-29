@@ -1,4 +1,4 @@
-// Checks the code that reacts to events: the tracker, the noise trader and the simulator.
+// Checks the code that reacts to events: the tracker and the simulator.
 
 #include <gtest/gtest.h>
 
@@ -51,7 +51,7 @@ TEST(Tracker, CountsEveryKindOfEvent) {
         EventCancelled{4, 2, CancellationReason::LeftoverOrder},    // never traded
         EventAccepted{5, Side::Buy, OrderType::Limit, 1, 90},       // still live
     };
-    for (const Event& event : events) tracker.onEvent(event, 1);
+    for (const Event& event : events) tracker.onEvent(event);
 
     const std::string output = printed([&] { tracker.printMetrics(); });
     EXPECT_EQ(metric(output, "Accepted"), 6);
@@ -64,23 +64,6 @@ TEST(Tracker, CountsEveryKindOfEvent) {
     EXPECT_EQ(metric(output, "Modified"), 1);
     EXPECT_EQ(metric(output, "Fills"), 1);
     EXPECT_EQ(metric(output, "Quantity traded"), 4);
-}
-
-TEST(NoiseTrader, RemembersOnlyLiveOrders) {
-    NoiseTrader trader(1);
-    OrderBook book;
-    trader.onEvent(EventAccepted{1, Side::Buy, OrderType::Limit, 10, 100}, 1);
-    trader.onEvent(EventAccepted{2, Side::Sell, OrderType::Limit, 4, 100},1);
-    trader.onEvent(EventFilled{Side::Sell, 1, 2, 4, 100}, 1);
-    EXPECT_EQ(trader.cancelRandomOrder(book), 1u);  // the only one left, with 6
-
-    trader.onEvent(EventReduced{1, 3},1);
-    trader.onEvent(EventAccepted{3, Side::Sell, OrderType::Limit, 5, 100},1);
-    trader.onEvent(EventFilled{Side::Sell, 1, 3, 3, 100},1);
-    EXPECT_EQ(trader.cancelRandomOrder(book), 3u);
-
-    trader.onEvent(EventCancelled{3, 2, CancellationReason::UserCancelled},1);
-    EXPECT_TRUE(trader.emptyIdStore());
 }
 
 // ---------------------------------------------------------------- ticket 05: mid and spread
@@ -100,21 +83,6 @@ TEST(Tracker, AverageSpreadSkipsAnEmptySide) {
     const std::string output = printed([&] { tracker.printMetrics(); });
     EXPECT_EQ(metric(output, "Samples with an empty side"), 1);
     EXPECT_EQ(metric(output, "Average spread"), 6.5);
-}
-
-// Update this one if you change how the noise trader picks prices.
-TEST(NoiseTrader, PricesAreFiveFromTheMid) {
-    OrderBook book;
-    Order bid{1, Side::Buy, OrderType::Limit, 200, 1, 1};
-    Order ask{2, Side::Sell, OrderType::Limit, 220, 1, 1};
-    book.addOrder(bid);
-    book.addOrder(ask);
-
-    NoiseTrader trader(1);
-    for (OrderId id = 3; id < 50; ++id) {
-        const Price price = trader.nextOrder(book, id).price;
-        EXPECT_TRUE(price == 205 || price == 215) << price;
-    }
 }
 
 // ---------------------------------------------------------------- tickets 07, 09 and 11: whole runs

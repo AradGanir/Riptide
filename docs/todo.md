@@ -13,7 +13,6 @@ kanban-plugin: board
 ## After the rewrite
 
 - [ ] Fix `OrderReduced` in the noise trader: it subtracts the new quantity instead of storing it
-- [ ] Tests for the noise trader
 - [ ] Tests for the exchange: two owners each get only their own messages, and only the sender hears about a reject
 - [ ] Make `PublicQuote` and [[Event protocol]] agree: the code sends one after every action and uses 0 for an empty side
 - [ ] Make a run stop exactly where asked (it runs one step too few)
@@ -86,6 +85,7 @@ kanban-plugin: board
 - [x] Fuzz testing, 100 million actions
 - [x] Noise trader that places and cancels orders
 - [x] Simulator that runs one trader
+- [x] Tests for the noise trader ✅ 2026-12-29
 
 
 

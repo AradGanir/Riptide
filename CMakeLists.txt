@@ -44,6 +44,7 @@ add_executable(riptide_tests
         tests/engine/events_test.cpp
         tests/engine/fuzz_tests.cpp
         tests/simulation/simulation_tests.cpp
+        tests/simulation/noise_trader_tests.cpp
 )
 target_link_libraries(riptide_tests PRIVATE riptide_simulation GTest::gtest_main)
 gtest_discover_tests(riptide_tests)

@@ -58,6 +58,8 @@ public:
         return count;
     }
     void printBook() const;
+
+    bool orderInOrders(OrderId orderId) const { return orders.find(orderId) != orders.end();}
 private:
     std::map<Price, Level, BestFirst> bids{BestFirst(Side::Buy)};
     std::map<Price, Level, BestFirst> asks{BestFirst(Side::Sell)};

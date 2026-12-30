@@ -28,6 +28,7 @@ void Exchange::placeOrder(OrderRequest& orderRequest, TraderNumber traderNumber)
             .orderId = orderRequest.clientId,
             .reason = result.value()
         }, traderNumber);
+        forgetOrders(orderId); // A reject has no events, so publishEvents never sees it
     }
     publishEvents();
 }
@@ -51,9 +52,6 @@ void Exchange::cancelOrder(ClientOrderId clientId, TraderNumber traderNumber) {
         }, traderNumber);
     }
     publishEvents();
-    // Remove from two places: clienttoOrder and orderOwners
-    orderOwners.erase(orderId);
-    clientToOrder.at(traderNumber).erase(clientId);
 }
 
 void Exchange::modifyOrder(ClientOrderId clientId, Price newPrice, Quantity newQuantity, TraderNumber traderNumber) {
@@ -105,6 +103,7 @@ void Exchange::pushTrackerMessage(Event event) {
 // API note: Handle PRIVATE before PUBLIC. That way, a user handles their own and then matches if the next matches that same id?
 
 void Exchange::publishEvents() {
+    std::vector<OrderId> potentialDeletions;
     Events events = book.takeEvents();
     bool nextIsReplacement = false;
     for (const auto& event : events) {
@@ -128,8 +127,11 @@ void Exchange::publishEvents() {
                 .price = e.price,
             }, owner.trader);
             }
-        },[this](const EventFilled& e) {
+        },[this, &potentialDeletions](const EventFilled& e) {
             pushTrackerMessage(e);
+            potentialDeletions.push_back(e.buyerId);
+            potentialDeletions.push_back(e.sellerId);
+
             Owner buyer = orderOwners.at(e.buyerId);
             Owner seller = orderOwners.at(e.sellerId);
 
@@ -159,7 +161,7 @@ void Exchange::publishEvents() {
             pushPrivateMessage(OrderReduced {
             .orderId = owner.clientId,
             .newQuantity = e.newQuantity,}, owner.trader);
-        }, [this, &nextIsReplacement](const EventCancelled& e) {
+        }, [this, &nextIsReplacement, &potentialDeletions](const EventCancelled& e) {
             pushTrackerMessage(e);
             // Side side, price price, quantity newTotal
             if (e.reason==CancellationReason::OrderModification) {
@@ -171,6 +173,7 @@ void Exchange::publishEvents() {
                     .quantity = e.quantity,
                     .reason = e.reason,
                 }, owner.trader);
+                potentialDeletions.push_back(e.id);
             }
 
         }, [this](const EventBookUpdate& e) {
@@ -187,4 +190,14 @@ void Exchange::publishEvents() {
         .bestBid = book.getBestPrice(Side::Buy).value_or(0),
         .bestAsk = book.getBestPrice(Side::Sell).value_or(0),
     });
+    for (const auto& id : potentialDeletions) {
+        if (!book.orderInOrders(id)) forgetOrders(id);
+    }
+}
+
+void Exchange::forgetOrders(OrderId orderId) {
+    auto owner = orderOwners.find(orderId);
+    if (owner == orderOwners.end()) return;
+    clientToOrder.at(owner->second.trader).erase(owner->second.clientId);
+    orderOwners.erase(orderId);
 }

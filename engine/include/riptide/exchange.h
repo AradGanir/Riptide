@@ -52,6 +52,7 @@ private:
     void pushPublicMessage(PublicMessage message);
     void pushPrivateMessage(PrivateMessage message, TraderNumber traderNumber);
     void pushTrackerMessage(Event event);
+    void forgetOrders(OrderId orderId);
 
     std::unordered_map<TraderNumber, Inbox*> inboxes;
 

@@ -31,8 +31,6 @@ private:
     std::uniform_int_distribution<int> orderQuantityDistribution{1, 10}; // Between 1 and 10 Qty of order
     std::bernoulli_distribution OrderOrCancel{0.9};
 
-    std::unordered_map<ClientOrderId, Quantity> idStore;
-
     Price midPrice{};
 };
 

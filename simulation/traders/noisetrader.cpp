@@ -7,7 +7,7 @@
 
 void NoiseTrader::act(){
     // 90% new order, 10% cancel
-    if (OrderOrCancel(actionRng) || idStore.empty()) {
+    if (OrderOrCancel(actionRng) || idStorage.empty()) {
         // One at a time, because C++ doesn't fix the order of calls inside an argument list
         const Side side = randomSide();
         const OrderType type = randomOrderType();
@@ -23,25 +23,19 @@ void NoiseTrader::act(){
 void NoiseTrader::onPrivate(const PrivateMessage& message) {
     std::visit(overloaded{
         [this](const OrderAccepted& m) {
-            idStore[m.id] = m.quantity;
+            idStorage.add(m.id, m.quantity);
         },
         [this](const OrderFilled& m) {
-            idStore[m.orderId] -= m.quantity;
-            if (idStore[m.orderId] == 0) {
-                idStore.erase(m.orderId);
-            }
+            idStorage.reduce(m.orderId, m.quantity);
         },
         [this](const OrderReduced& m) {
-            idStore[m.orderId] = m.newQuantity;
-            if (idStore[m.orderId] == 0) {
-                idStore.erase(m.orderId);
-            }
+            idStorage.reduce(m.orderId, m.newQuantity);
         },
         [this](const OrderReplaced& m) {
-            idStore[m.orderId] = m.newQuantity;
+            idStorage.idStore[m.orderId] = quantityAndIndex{m.newQuantity, idStore[m.orderId].index};
         },
         [this](const OrderCancelled& m) {
-            idStore.erase(m.orderId);
+            idStorage.remove(m.orderId);
         },
         [this](const ActionRejected& m) {}
     }, message);
@@ -58,10 +52,8 @@ void NoiseTrader::onPublic(const PublicMessage& message) {
     }, message);
 }
 ClientOrderId NoiseTrader::pickRandomOrder() {
-    std::uniform_int_distribution<std::size_t> distribution(0, idStore.size() - 1);
-    auto it = idStore.begin();
-    std::advance(it, distribution(rng));
-    return it->first;
+    std::uniform_int_distribution<std::size_t> distribution(0, idStorage.size() - 1);
+    return idStorage[distribution(rng)];
 }
 
 Side NoiseTrader::randomSide() {

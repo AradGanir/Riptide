@@ -43,6 +43,7 @@ add_executable(riptide_tests
         tests/engine/order_book_tests.cpp
         tests/engine/events_test.cpp
         tests/engine/fuzz_tests.cpp
+        tests/engine/exchange_tests.cpp
         tests/simulation/simulation_tests.cpp
         tests/simulation/noise_trader_tests.cpp
 )

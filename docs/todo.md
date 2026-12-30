@@ -13,13 +13,13 @@ kanban-plugin: board
 ## After the rewrite
 
 - [ ] Fix `OrderReduced` in the noise trader: it subtracts the new quantity instead of storing it
-- [ ] Tests for the exchange: two owners each get only their own messages, and only the sender hears about a reject
 - [ ] Make `PublicQuote` and [[Event protocol]] agree: the code sends one after every action and uses 0 for an empty side
 - [ ] Make a run stop exactly where asked (it runs one step too few)
 - [ ] Stop `addOrder` changing the caller's order
 - [ ] Remove unused code: `OrderResult`, `canMatch`, and the printing in `Trader` (or move it to a `PrintTrader`)
 - [ ] Update [[Orderbook]], which still describes the old book
 - [ ] Spread noise trader prices across the whole range
+- [ ] Forget finished orders in the exchange: `orderOwners` and `clientToOrder` keep every order that was filled, rejected or dropped as a leftover, so memory grows for the whole run (100,000 noise trader steps keep about 80,000 owners for 15 resting orders)
 - [ ] [[12 Give traders names|Give traders names]]
 
 
@@ -86,6 +86,7 @@ kanban-plugin: board
 - [x] Noise trader that places and cancels orders
 - [x] Simulator that runs one trader
 - [x] Tests for the noise trader ✅ 2026-12-29
+- [x] Tests for the exchange: two owners each get only their own messages, and only the sender hears about a reject ✅ 2026-12-29
 
 
 

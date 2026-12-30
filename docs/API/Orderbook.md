@@ -182,7 +182,9 @@ One price level: its orders, oldest first, and their total quantity.
 | `remove(iterator)` | Takes out an order from anywhere in the queue |
 | `reduce(iterator, quantity)` | Lowers an order's remaining quantity by this much, without moving it |
 | `fillFront(quantity)` | Fills the oldest order by this much, and removes it if nothing is left |
+| `front()` | The oldest order, which trades next |
 | `totalQuantity()` | The stored total |
+| `orderCount()`, `empty()` | How many orders are left, and whether there are none |
 
 Every function that changes an order also changes the total, so reading the total never has to add up the
 orders. Each `EventBookUpdate` needs it.

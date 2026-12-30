@@ -35,7 +35,7 @@ struct IdStorage {
     }
     std::size_t size() { return orderIds.size(); }
     void reduce(ClientOrderId orderId, Quantity quantity) {
-        idStore[orderId].quantity -= quantity;
+        idStore[orderId].quantity = quantity;
         if (idStore[orderId].quantity == 0) {
             remove(orderId);
         }
@@ -70,8 +70,6 @@ protected:
 
 
     void processInbox();
-
-    std::unordered_map<ClientOrderId, quantityAndIndex> idStore;
     IdStorage idStorage;
 
 private:

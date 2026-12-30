@@ -69,7 +69,6 @@ private:
 
     std::optional<OrderError> orderValidation(Price price, Quantity quantity, OrderType type);
 
-    bool canMatch(Side side, Price price) const;
     void matchOrders(Order& incomingOrder);
 
     void removeOrder(OrderId orderId, CancellationReason reason);

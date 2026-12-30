@@ -92,17 +92,6 @@ std::optional<OrderError> OrderBook::modifyOrder(OrderId orderId, Price newPrice
 
 }
 
-bool OrderBook::canMatch(Side side, Price price) const {
-    if (side==Side::Buy) {
-        if (asks.empty()) return false;
-        const Price bestAsk = asks.begin()->first;
-        return price >= bestAsk;
-    }
-    if (bids.empty()) return false;
-    const Price bestBid = bids.begin()->first;
-    return price <= bestBid;
-}
-
 void OrderBook::matchOrders(Order &incomingOrder) {
     // Add Verifications LATER
 

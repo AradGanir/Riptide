@@ -12,7 +12,6 @@ kanban-plugin: board
 
 ## After the rewrite
 
-- [ ] Fix `OrderReduced` in the noise trader: it subtracts the new quantity instead of storing it
 - [ ] Make a run stop exactly where asked (it runs one step too few)
 - [ ] Stop `addOrder` changing the caller's order
 - [ ] Remove unused code: `OrderResult`, `canMatch`, and the printing in `Trader` (or move it to a `PrintTrader`)
@@ -87,6 +86,7 @@ kanban-plugin: board
 - [x] Tests for the exchange: two owners each get only their own messages, and only the sender hears about a reject ✅ 2026-12-29
 - [x] Make `PublicQuote` and [[Event protocol]] agree: the code sends one after every action and uses 0 for an empty side ✅ 2026-12-29
 - [x] Update [[Orderbook]], which still describes the old book ✅ 2026-12-29
+- [x] Fix `OrderReduced` in the noise trader: it subtracts the new quantity instead of storing it ✅ 2026-12-29
 
 
 

@@ -60,14 +60,6 @@ enum class OrderError {
     QuantityInvalid,
 };
 
-template<typename T>
-struct OrderResult {
-    T value;
-    std::optional<OrderError> error;
-
-    bool ok() const { return !error.has_value(); }
-};
-
 enum class CancellationReason {
     UserCancelled,
     LeftoverOrder,

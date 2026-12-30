@@ -32,7 +32,7 @@ void NoiseTrader::onPrivate(const PrivateMessage& message) {
             }
         },
         [this](const OrderReduced& m) {
-            idStore[m.orderId] -= m.newQuantity;
+            idStore[m.orderId] = m.newQuantity;
             if (idStore[m.orderId] == 0) {
                 idStore.erase(m.orderId);
             }

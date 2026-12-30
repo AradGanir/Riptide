@@ -7,33 +7,28 @@ kanban-plugin: board
 ## Now
 
 - [ ] Long Term project vision
-- [ ] add a market open message
-
-
-## Structure rewrite
-
-- [ ] [[Step 2 Put the exchange in front of the book|Step 2: put the exchange in front of the book]]
-- [ ] [[Step 3 Change the trader interface|Step 3: build traders on the base class]]
-- [ ] [[Step 4 Rewrite the simulator loop|Step 4: new simulator, same output as the old one]]
-
-
-## rewrite done
-
-**Complete**
-- [x] [[Step 0 Get the tests passing|Step 0: get the tests passing]] ✅ 2026-12-28
-- [x] [[Step 1 Define the messages|Step 1: define the messages]] ✅ 2026-12-28
-- [x] [[04 Merge the buy and sell code|Merge the buy and sell code]] ✅ 2026-12-28
-- [x] [[06 Fix printBook on large values|Fix printBook on large values]] ✅ 2026-12-28
+- [ ] MarketMaker
 
 
 ## After the rewrite
 
+- [ ] Fix `OrderReduced` in the noise trader: it subtracts the new quantity instead of storing it
+- [ ] Tests for the noise trader
+- [ ] Tests for the exchange: two owners each get only their own messages, and only the sender hears about a reject
+- [ ] Make `PublicQuote` and [[Event protocol]] agree: the code sends one after every action and uses 0 for an empty side
+- [ ] Make a run stop exactly where asked (it runs one step too few)
+- [ ] Stop `addOrder` changing the caller's order
+- [ ] Remove unused code: `OrderResult`, `canMatch`, and the printing in `Trader` (or move it to a `PrintTrader`)
+- [ ] Update [[Orderbook]], which still describes the old book
 - [ ] Spread noise trader prices across the whole range
 - [ ] [[12 Give traders names|Give traders names]]
 
 
 ## Next: many traders
 
+- [ ] Add the request queue to the exchange, needed before a second trader ([[Step 2 Put the exchange in front of the book|step 2]])
+- [ ] Decide which messages make a trader act, so the queue doesn't grow forever ([[Step 4 Rewrite the simulator loop|step 4]])
+- [ ] Move the open orders and mid code out of the noise trader, so every trader shares it
 - [ ] Run many traders at once, each waking when it receives a message
 - [ ] First market maker: fixed spread, tracks shares, cash and profit
 - [ ] Share and loss limits, enforced by the exchange
@@ -67,6 +62,19 @@ kanban-plugin: board
 - [ ] README with results and plots
 
 
+## rewrite done
+
+**Complete**
+- [x] [[Step 0 Get the tests passing|Step 0: get the tests passing]] ✅ 2026-12-28
+- [x] [[Step 1 Define the messages|Step 1: define the messages]] ✅ 2026-12-28
+- [x] [[Step 2 Put the exchange in front of the book|Step 2: put the exchange in front of the book]] ✅ 2026-12-29
+- [x] [[Step 3 Change the trader interface|Step 3: build traders on the base class]] ✅ 2026-12-29
+- [x] [[Step 4 Rewrite the simulator loop|Step 4: new simulator, same output as the old one]] ✅ 2026-12-29
+- [x] add a market open message ✅ 2026-12-29
+- [x] [[04 Merge the buy and sell code|Merge the buy and sell code]] ✅ 2026-12-28
+- [x] [[06 Fix printBook on large values|Fix printBook on large values]] ✅ 2026-12-28
+
+
 ## Done
 
 **Complete**
@@ -84,6 +92,6 @@ kanban-plugin: board
 
 %% kanban:settings
 ```
-{"kanban-plugin":"board","list-collapse":[false,false,false,false,false,false,false,false,false]}
+{"kanban-plugin":"board","list-collapse":[false,false,false,false,false,false,true,false,false]}
 ```
 %%

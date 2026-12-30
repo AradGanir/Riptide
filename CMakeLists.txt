@@ -19,7 +19,6 @@ target_include_directories(riptide_engine PUBLIC engine/include) # allows #inclu
 
 add_library(riptide_simulation
         simulation/Simulator.cpp
-        simulation/market_maker.cpp
         simulation/traders/noisetrader.cpp
 )
 target_include_directories(riptide_simulation PUBLIC simulation)

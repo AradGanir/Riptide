@@ -140,7 +140,7 @@ Price Tracker::getSpread(const OrderBook& book) {
     return lastSpread;
 }
 
-double Tracker::getMidPrice(const OrderBook& book) const {
+Price Tracker::getMidPrice(const OrderBook& book) const {
     const auto bestBid = book.getBestPrice(Side::Buy);
     const auto bestAsk = book.getBestPrice(Side::Sell);
 

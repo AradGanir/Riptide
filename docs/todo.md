@@ -12,12 +12,7 @@ kanban-plugin: board
 
 ## After the rewrite
 
-- [ ] Make a run stop exactly where asked (it runs one step too few)
-- [ ] Stop `addOrder` changing the caller's order
-- [ ] Remove unused code: `OrderResult`, `canMatch`, and the printing in `Trader` (or move it to a `PrintTrader`)
-- [ ] Spread noise trader prices across the whole range
 - [ ] Forget finished orders in the exchange: `orderOwners` and `clientToOrder` keep every order that was filled, rejected or dropped as a leftover, so memory grows for the whole run (100,000 noise trader steps keep about 80,000 owners for 15 resting orders)
-- [ ] [[12 Give traders names|Give traders names]]
 
 
 ## Next: many traders
@@ -74,6 +69,8 @@ kanban-plugin: board
 ## Done
 
 **Complete**
+- [x] Make a run stop exactly where asked (it runs one step too few) ✅ 2026-12-29
+- [x] Remove unused code: `OrderResult`, `canMatch`, and the printing in `Trader` (or move it to a `PrintTrader`) ✅ 2026-12-29
 - [x] [[08 Replace get_if chains with std visit|Replace get_if chains with std::visit]] ✅ 2026-12-25
 - [x] Turn the order and trade metrics back on ✅ 2026-12-25
 - [x] Get the tests compiling again ✅ 2026-12-25
@@ -82,6 +79,7 @@ kanban-plugin: board
 - [x] Fuzz testing, 100 million actions
 - [x] Noise trader that places and cancels orders
 - [x] Simulator that runs one trader
+- [x] Spread noise trader prices: a random 1 to 5 above or below the mid, instead of always 5 ✅ 2026-12-29
 - [x] Tests for the noise trader ✅ 2026-12-29
 - [x] Tests for the exchange: two owners each get only their own messages, and only the sender hears about a reject ✅ 2026-12-29
 - [x] Make `PublicQuote` and [[Event protocol]] agree: the code sends one after every action and uses 0 for an empty side ✅ 2026-12-29

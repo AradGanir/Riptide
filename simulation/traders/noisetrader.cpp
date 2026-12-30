@@ -51,8 +51,8 @@ void NoiseTrader::onPublic(const PublicMessage& message) {
         [this](const PublicTrade& m) {},
         [this](const PublicLevel& m) {},
         [this](const PublicQuote& m) {
-            Price bestAsk = m.bestAsk == 0 ? 100 : m.bestAsk;
-            Price bestBid = m.bestBid == 0 ? 100 : m.bestBid;
+            Price bestAsk = m.bestAsk == 0 ? 1'000'000 : m.bestAsk;
+            Price bestBid = m.bestBid == 0 ? 1'000'000 : m.bestBid;
             midPrice = (bestAsk+bestBid) / 2;
         }
     }, message);
@@ -74,7 +74,8 @@ OrderType NoiseTrader::randomOrderType() {
 }
 // TODO: After we recreate the output, if one is empty, then we apply the coinflip to the existing market data not the 100 mark.
 Price NoiseTrader::generateNaivePrice() {
-    Price price = midPrice + (coinFlip(rng) ? 5 : -5);
+    std::uniform_int_distribution<Price> distribution(1, 5);
+    Price price = midPrice + (coinFlip(rng) ? 10000 : -10000) * distribution(rng);
     return price;
 }
 

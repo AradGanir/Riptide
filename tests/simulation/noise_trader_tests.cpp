@@ -66,18 +66,18 @@ TEST(NoiseTrader, ModifyStoresTheNewQuantity) {
 
 // ---------------------------------------------------------------- mid
 
-TEST(NoiseTrader, MidUses100ForAnEmptySide) {
+TEST(NoiseTrader, MidUsesOneMillionForAnEmptySide) {
     Exchange exchange;
     TestTrader trader(exchange, 42);
     exchange.marketOpen();
     trader.processInbox();
-    EXPECT_EQ(read(Mid{}, trader), 100);
+    EXPECT_EQ(read(Mid{}, trader), 1'000'000);
 
-    trader.placeOrder(Side::Buy, OrderType::Limit, 90, 1);
+    trader.placeOrder(Side::Buy, OrderType::Limit, 900'000, 1);
     trader.processInbox();
-    EXPECT_EQ(read(Mid{}, trader), 95);
+    EXPECT_EQ(read(Mid{}, trader), 950'000);
 
-    trader.placeOrder(Side::Sell, OrderType::Limit, 94, 1);
+    trader.placeOrder(Side::Sell, OrderType::Limit, 940'000, 1);
     trader.processInbox();
-    EXPECT_EQ(read(Mid{}, trader), 92);
+    EXPECT_EQ(read(Mid{}, trader), 920'000);
 }

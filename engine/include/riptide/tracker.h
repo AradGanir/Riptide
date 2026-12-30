@@ -19,7 +19,7 @@ struct Sample {
     long long step = 0; // will later be replaced with a timestamp
 
     Price spread;
-    double midPrices;
+    Price midPrices;
     Quantity qtyBestBid; // #amount of bids at the best price
     Quantity qtyBestAsk; // # amount of asks at the best price
     Quantity qtyAsks; // # Quantity of total asks
@@ -40,10 +40,10 @@ private:
     std::unordered_map<OrderId, LiveOrder> liveOrders;
 
     // --------- Tracking Functions -------------
-    double lastMid = 100;
+    Price lastMid = 1'000'000;
     Price lastSpread = 0;
     Price getSpread(const OrderBook& book) ;
-    double getMidPrice(const OrderBook& book) const;
+    Price getMidPrice(const OrderBook& book) const;
 
     // --------- INITIALIZE COUNTERS ------------
     // 1. Orders:

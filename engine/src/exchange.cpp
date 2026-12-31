@@ -22,9 +22,15 @@ void Exchange::requestModifyOrder(ClientOrderId clientId, Price newPrice, Quanti
 }
 
 void Exchange::placeOrder(const OrderRequest& orderRequest, TraderNumber traderNumber) {
-    auto sameTrader = [this](OrderId a, OrderId b) {
-        return orderOwners.at(a).trader == orderOwners.at(b).trader;
-    };
+    std::function sameTrader = [this](OrderId a, OrderId b) {};
+    if (settings.SelfTradingAllowed) {
+        sameTrader = [](OrderId a, OrderId b) { return false; };
+    } else {
+        // disallow self trading
+        sameTrader = [this](OrderId a, OrderId b) {
+            return orderOwners.at(a).trader == orderOwners.at(b).trader;
+        };
+    }
 
 
     OrderId orderId = nextOrderId++;

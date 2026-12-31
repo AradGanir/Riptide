@@ -16,7 +16,6 @@ kanban-plugin: board
 
 ## Next: many traders
 
-- [ ] Add the request queue to the exchange, needed before a second trader ([[Step 2 Put the exchange in front of the book|step 2]])
 - [ ] Decide which messages make a trader act, so the queue doesn't grow forever ([[Step 4 Rewrite the simulator loop|step 4]])
 - [ ] Move the open orders and mid code out of the noise trader, so every trader shares it
 - [ ] Run many traders at once, each waking when it receives a message
@@ -68,6 +67,7 @@ kanban-plugin: board
 ## Done
 
 **Complete**
+- [x] Add the request queue to the exchange, needed before a second trader ([[Step 2 Put the exchange in front of the book|step 2]]) ✅ 2026-12-31
 - [x] Forget finished orders in the exchange: `orderOwners` and `clientToOrder` keep every order that was filled, rejected or dropped as a leftover, so memory grows for the whole run (100,000 noise trader steps keep about 80,000 owners for 15 resting orders) ✅ 2026-12-30
 - [x] Make a run stop exactly where asked (it runs one step too few) ✅ 2026-12-29
 - [x] Remove unused code: `OrderResult`, `canMatch`, and the printing in `Trader` (or move it to a `PrintTrader`) ✅ 2026-12-29

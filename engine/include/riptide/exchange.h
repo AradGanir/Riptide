@@ -18,6 +18,10 @@ struct Owner {
     ClientOrderId clientId;
 };
 
+struct Settings {
+    bool SelfTradingAllowed = false;
+};
+
 
 class Exchange {
 public:
@@ -39,6 +43,8 @@ public:
 private:
     TraderNumber nextTraderNumber = 0;
     OrderId nextOrderId = 0;
+
+    Settings settings;
 
     OrderBook book;
     Tracker metrics;

@@ -12,7 +12,8 @@
 
 static void place(Exchange& exchange, TraderNumber trader, ClientOrderId id, Side side, Price price, Quantity qty) {
     OrderRequest request{id, side, OrderType::Limit, price, qty};
-    exchange.placeOrder(request, trader);
+    exchange.requestPlaceOrder(request, trader);
+    exchange.processNextAction();
 }
 
 // Empties the inbox and returns only its private messages.
@@ -72,7 +73,8 @@ TEST(Exchange, OwnersGetOnlyTheirOwnMessages) {
     EXPECT_EQ(std::get<OrderAccepted>(toTaker[0]).id, 2u);
     expectFilled(toTaker[1], 2, Side::Buy, 4, Liquidity::Taker);
 
-    exchange.cancelOrder(1, taker);  // must leave the maker's order 1 alone
+    exchange.requestCancelOrder(1, taker);  // must leave the maker's order 1 alone
+    exchange.processNextAction();
     toTaker = takePrivate(takerInbox);
     ASSERT_EQ(toTaker.size(), 1u);
     EXPECT_EQ(std::get<OrderCancelled>(toTaker[0]).quantity, 5u);
@@ -88,8 +90,9 @@ TEST(Exchange, OnlyTheSenderHearsAboutAReject) {
     takePrivate(otherInbox);
 
     place(exchange, sender, 5, Side::Buy, 100, 0);  // turned down by the book
-    exchange.cancelOrder(1, sender);                // the other trader's number
-    exchange.modifyOrder(1, 100, 5, sender);
+    exchange.requestCancelOrder(1, sender);         // the other trader's number
+    exchange.requestModifyOrder(1, 100, 5, sender);
+    while (exchange.processNextAction()) {}
 
     const auto rejects = takePrivate(senderInbox);
     ASSERT_EQ(rejects.size(), 3u);

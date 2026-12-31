@@ -14,6 +14,7 @@ add_library(riptide_engine
         engine/src/exchange.cpp
         engine/src/trader.cpp
         engine/src/tracker.cpp
+        engine/include/riptide/requests.h
 )
 target_include_directories(riptide_engine PUBLIC engine/include) # allows #include "riptide/..."
 

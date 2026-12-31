@@ -19,7 +19,7 @@ namespace {
 ClientOrderId Trader::placeOrder(Side side, OrderType orderType, std::optional<Price> price, Quantity quantity) {
     const ClientOrderId clientId = nextClientId++;
     OrderRequest request{clientId, side, orderType, price, quantity};
-    exchange.placeOrder(request, traderNumber);
+    exchange.requestPlaceOrder(request, traderNumber);
     return clientId;
 }
 

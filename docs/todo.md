@@ -12,7 +12,6 @@ kanban-plugin: board
 
 ## After the rewrite
 
-- [ ] Forget finished orders in the exchange: `orderOwners` and `clientToOrder` keep every order that was filled, rejected or dropped as a leftover, so memory grows for the whole run (100,000 noise trader steps keep about 80,000 owners for 15 resting orders)
 
 
 ## Next: many traders
@@ -69,6 +68,7 @@ kanban-plugin: board
 ## Done
 
 **Complete**
+- [x] Forget finished orders in the exchange: `orderOwners` and `clientToOrder` keep every order that was filled, rejected or dropped as a leftover, so memory grows for the whole run (100,000 noise trader steps keep about 80,000 owners for 15 resting orders) ✅ 2026-12-30
 - [x] Make a run stop exactly where asked (it runs one step too few) ✅ 2026-12-29
 - [x] Remove unused code: `OrderResult`, `canMatch`, and the printing in `Trader` (or move it to a `PrintTrader`) ✅ 2026-12-29
 - [x] [[08 Replace get_if chains with std visit|Replace get_if chains with std::visit]] ✅ 2026-12-25

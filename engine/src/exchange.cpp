@@ -7,7 +7,20 @@ void Exchange::marketOpen() {
     pushPublicMessage(PublicQuote{.bestBid = 0, .bestAsk = 0}); // 0 means that side is empty
 }
 
-void Exchange::placeOrder(OrderRequest& orderRequest, TraderNumber traderNumber) {
+void Exchange::requestPlaceOrder(OrderRequest &orderRequest, TraderNumber traderNumber) {
+    actionQueue.push(ActionPlaceOrder{orderRequest, traderNumber});
+}
+
+void Exchange::requestCancelOrder(ClientOrderId clientId, TraderNumber traderNumber) {
+    actionQueue.push(ActionCancelOrder{clientId, traderNumber});
+}
+
+void Exchange::requestModifyOrder(ClientOrderId clientId, Price newPrice, Quantity newQuantity,
+    TraderNumber traderNumber) {
+    actionQueue.push(ActionModifyOrder{clientId, newPrice, newQuantity, traderNumber});
+}
+
+void Exchange::placeOrder(const OrderRequest& orderRequest, TraderNumber traderNumber) {
     OrderId orderId = nextOrderId++;
     Order order = Order{
         .id = orderId,
@@ -200,4 +213,24 @@ void Exchange::forgetOrders(OrderId orderId) {
     if (owner == orderOwners.end()) return;
     clientToOrder.at(owner->second.trader).erase(owner->second.clientId);
     orderOwners.erase(orderId);
+}
+
+bool Exchange::processNextAction() {
+    if (actionQueue.empty()) return false;
+    const Action action = actionQueue.front(); // A copy, because pop destroys the original
+    actionQueue.pop();
+    processAction(action);
+    return true;
+}
+
+void Exchange::processAction(const Action &action) {
+    std::visit(overloaded {
+        [this](const ActionPlaceOrder& actionPlaceOrder) {
+            placeOrder(actionPlaceOrder.orderRequest, actionPlaceOrder.traderNumber);
+        }, [this] (const ActionCancelOrder& actionCancelOrder) {
+            cancelOrder(actionCancelOrder.clientId, actionCancelOrder.traderNumber);
+        }, [this] (const ActionModifyOrder& actionModifyOrder) {
+            modifyOrder(actionModifyOrder.clientId, actionModifyOrder.newPrice, actionModifyOrder.newQuantity, actionModifyOrder.traderNumber);
+        }
+    }, action);
 }

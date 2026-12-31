@@ -37,6 +37,7 @@ TEST(NoiseTrader, OpenOrdersAlwaysMatchTheBook) {
 
     for (int step = 0; step < 5'000; ++step) {
         trader.act();
+        exchange.processNextAction();
         trader.processInbox();
 
         Orders resting;
@@ -54,12 +55,15 @@ TEST(NoiseTrader, ModifyStoresTheNewQuantity) {
     Exchange exchange;
     TestTrader trader(exchange, 42);
     const ClientOrderId id = trader.placeOrder(Side::Buy, OrderType::Limit, 100, 10);
+    exchange.processNextAction();
 
     trader.modify(id, 100, 4);  // reduced
+    exchange.processNextAction();
     trader.processInbox();
     EXPECT_EQ(read(OpenOrders{}, trader), (Orders{{id, 4}}));
 
     trader.modify(id, 101, 7);  // replaced
+    exchange.processNextAction();
     trader.processInbox();
     EXPECT_EQ(read(OpenOrders{}, trader), (Orders{{id, 7}}));
 }
@@ -74,10 +78,12 @@ TEST(NoiseTrader, MidUsesOneMillionForAnEmptySide) {
     EXPECT_EQ(read(Mid{}, trader), 1'000'000);
 
     trader.placeOrder(Side::Buy, OrderType::Limit, 900'000, 1);
+    exchange.processNextAction();
     trader.processInbox();
     EXPECT_EQ(read(Mid{}, trader), 950'000);
 
     trader.placeOrder(Side::Sell, OrderType::Limit, 940'000, 1);
+    exchange.processNextAction();
     trader.processInbox();
     EXPECT_EQ(read(Mid{}, trader), 920'000);
 }

@@ -6,29 +6,26 @@
 #define RIPTIDE_EXCHANGE_H
 
 #include <map>
+#include <queue>
 #include "riptide/types.h"
 #include "riptide/messages.h"
 #include "riptide/orderbook.h"
 #include "riptide/tracker.h"
+#include "riptide/requests.h"
 
 struct Owner {
     TraderNumber trader;
     ClientOrderId clientId;
 };
 
-struct OrderRequest {
-    ClientOrderId clientId;
-    Side side;
-    OrderType orderType;
-    std::optional<Price> price;
-    Quantity quantity;
-};
 
 class Exchange {
 public:
-    void placeOrder(OrderRequest& orderRequest, TraderNumber traderNumber);
-    void cancelOrder(ClientOrderId clientId, TraderNumber traderNumber);
-    void modifyOrder(ClientOrderId clientId, Price newPrice, Quantity newQuantity, TraderNumber traderNumber);
+    void requestPlaceOrder(OrderRequest& orderRequest, TraderNumber traderNumber);
+    void requestCancelOrder(ClientOrderId clientId, TraderNumber traderNumber);
+    void requestModifyOrder(ClientOrderId clientId, Price newPrice, Quantity newQuantity, TraderNumber traderNumber);
+
+    bool processNextAction(); // Runs the oldest request in the queue. Returns false if there was none
 
     void publishEvents();
     TraderNumber registerTrader(std::vector<Message>& inbox);
@@ -49,11 +46,17 @@ private:
     std::unordered_map<TraderNumber, std::unordered_map<ClientOrderId, OrderId>> clientToOrder;
     std::unordered_map<OrderId, Owner> orderOwners;
 
+    std::queue<Action> actionQueue;
+
+    void placeOrder(const OrderRequest& orderRequest, TraderNumber traderNumber);
+    void cancelOrder(ClientOrderId clientId, TraderNumber traderNumber);
+    void modifyOrder(ClientOrderId clientId, Price newPrice, Quantity newQuantity, TraderNumber traderNumber);
+
     void pushPublicMessage(PublicMessage message);
     void pushPrivateMessage(PrivateMessage message, TraderNumber traderNumber);
     void pushTrackerMessage(Event event);
     void forgetOrders(OrderId orderId);
-
+    void processAction(const Action& action);
     std::unordered_map<TraderNumber, Inbox*> inboxes;
 
 };

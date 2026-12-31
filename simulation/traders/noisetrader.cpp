@@ -26,7 +26,7 @@ void NoiseTrader::onPrivate(const PrivateMessage& message) {
             idStorage.add(m.id, m.quantity);
         },
         [this](const OrderFilled& m) {
-            idStorage.reduce(m.orderId, m.quantity);
+            idStorage.fill(m.orderId, m.quantity);
         },
         [this](const OrderReduced& m) {
             idStorage.reduce(m.orderId, m.newQuantity);

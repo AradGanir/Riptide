@@ -41,6 +41,13 @@ struct IdStorage {
         }
     }
 
+    void fill(ClientOrderId orderId, Quantity quantityFilled) {
+        idStore[orderId].quantity -= quantityFilled;
+        if (idStore[orderId].quantity == 0) {
+            remove(orderId);
+        }
+    }
+
     bool empty() { return idStore.empty(); }
 
     ClientOrderId operator[](std::size_t index) { return orderIds[index]; }
@@ -60,8 +67,8 @@ protected:
 
     // Exchange Wrappers
     ClientOrderId placeOrder(Side side, OrderType orderType, std::optional<Price> price, Quantity quantity);
-    void cancelOrder(ClientOrderId clientId) { exchange.cancelOrder(clientId, traderNumber); }
-    void modify(ClientOrderId clientId, Price newPrice, Quantity newQuantity) { exchange.modifyOrder(clientId, newPrice, newQuantity, traderNumber); }
+    void cancelOrder(ClientOrderId clientId) { exchange.requestCancelOrder(clientId, traderNumber); }
+    void modify(ClientOrderId clientId, Price newPrice, Quantity newQuantity) { exchange.requestModifyOrder(clientId, newPrice, newQuantity, traderNumber); }
 
 
 

@@ -11,26 +11,17 @@
             "id": "e6e361a493629d8a",
             "type": "leaf",
             "state": {
-              "type": "kanban",
+              "type": "markdown",
               "state": {
-                "file": "todo.md",
-                "kanbanViewState": {
-                  "kanban-plugin": "board",
-                  "list-collapse": [
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                    true,
-                    false,
-                    false
-                  ]
-                }
+                "file": "Plans/Code Cleanup 12-25-26/Tickets/Step 2 Put the exchange in front of the book.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
               },
-              "icon": "lucide-trello",
-              "title": "todo"
+              "icon": "lucide-file",
+              "title": "Step 2 Put the exchange in front of the book"
             }
           }
         ]
@@ -203,9 +194,9 @@
   },
   "active": "e6e361a493629d8a",
   "lastOpenFiles": [
+    "todo.md",
     "Plans/Code Cleanup 12-25-26/Tickets/12 Give traders names.md",
     "Plans/Code Cleanup 12-25-26/CodeCleanup 12-25-26.md",
-    "todo.md",
     "Traders/Noise trader.md",
     "API/Trader.md",
     "Traders/All traders.md",

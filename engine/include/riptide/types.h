@@ -64,6 +64,7 @@ enum class CancellationReason {
     UserCancelled,
     LeftoverOrder,
     OrderModification,
+    SelfTrade,
 };
 
 

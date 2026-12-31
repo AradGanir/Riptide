@@ -3,6 +3,7 @@
 //
 #include "riptide/exchange.h"
 #include "riptide/utils.h"
+
 void Exchange::marketOpen() {
     pushPublicMessage(PublicQuote{.bestBid = 0, .bestAsk = 0}); // 0 means that side is empty
 }
@@ -21,6 +22,11 @@ void Exchange::requestModifyOrder(ClientOrderId clientId, Price newPrice, Quanti
 }
 
 void Exchange::placeOrder(const OrderRequest& orderRequest, TraderNumber traderNumber) {
+    auto sameTrader = [this](OrderId a, OrderId b) {
+        return orderOwners.at(a).trader == orderOwners.at(b).trader;
+    };
+
+
     OrderId orderId = nextOrderId++;
     Order order = Order{
         .id = orderId,
@@ -34,7 +40,7 @@ void Exchange::placeOrder(const OrderRequest& orderRequest, TraderNumber traderN
     clientToOrder.at(traderNumber)[orderRequest.clientId] = orderId;
     orderOwners[orderId] = Owner{traderNumber, orderRequest.clientId};
 
-    std::optional<OrderError> result = book.addOrder(order);
+    std::optional<OrderError> result = book.addOrder(order, sameTrader);
     if (result.has_value()) {
         pushPrivateMessage(ActionRejected{
             .actionType = ActionType::New,
@@ -68,6 +74,10 @@ void Exchange::cancelOrder(ClientOrderId clientId, TraderNumber traderNumber) {
 }
 
 void Exchange::modifyOrder(ClientOrderId clientId, Price newPrice, Quantity newQuantity, TraderNumber traderNumber) {
+    auto sameTrader = [this](OrderId a, OrderId b) {
+        return orderOwners.at(a).trader == orderOwners.at(b).trader;
+    };
+
     if (clientToOrder.at(traderNumber).find(clientId) == clientToOrder.at(traderNumber).end()) {
         pushPrivateMessage(ActionRejected{
                     .actionType = ActionType::Modify,
@@ -77,7 +87,7 @@ void Exchange::modifyOrder(ClientOrderId clientId, Price newPrice, Quantity newQ
         return;
     }
     OrderId orderId = clientToOrder.at(traderNumber).at(clientId);
-    std::optional<OrderError> result = book.modifyOrder(orderId, newPrice, newQuantity);
+    std::optional<OrderError> result = book.modifyOrder(orderId, newPrice, newQuantity, sameTrader);
     if (result.has_value()) {
         pushPrivateMessage(ActionRejected{
             .actionType = ActionType::Modify,

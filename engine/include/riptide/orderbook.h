@@ -15,6 +15,8 @@
 inline constexpr Quantity maxOrderSize = 1'000'000'000;
 inline constexpr Price maxOrderPrice = 10'000'000'000; // A million dollars for a share
 
+using SelfTradeCheck = std::function<bool(OrderId, OrderId)>;
+
 struct BestFirst {
     Side side;
     bool operator()(const Price a, const Price b) const {
@@ -24,9 +26,9 @@ struct BestFirst {
 
 class OrderBook {
 public:
-    std::optional<OrderError> addOrder(Order& order);
+    std::optional<OrderError> addOrder(Order& order, const SelfTradeCheck& isSameTrade = nullptr);
     std::optional<OrderError> cancelOrder(OrderId orderId);
-    std::optional<OrderError> modifyOrder(OrderId orderId, Price newPrice, Quantity newQuantity);
+    std::optional<OrderError> modifyOrder(OrderId orderId, Price newPrice, Quantity newQuantity, const SelfTradeCheck& isSameTrade = nullptr);
 
     Events takeEvents(); // Hands over every event since the last call and leaves the book's list empty
 
@@ -71,7 +73,7 @@ private:
 
     std::optional<OrderError> orderValidation(Price price, Quantity quantity, OrderType type);
 
-    void matchOrders(Order& incomingOrder);
+    void matchOrders(Order& incomingOrder, const SelfTradeCheck& isSameTrade);
 
     void removeOrder(OrderId orderId, CancellationReason reason);
 };

@@ -56,6 +56,7 @@ private:
     int cancelledByUser = 0;                                // CANCEL
     int cancelledLeftover = 0;                              // CANCEL
     int cancelledOrderModification = 0;                     // CANCEL
+    int cancelledSelfTrading = 0;
 
     // 3. Trading statistics
     int numberOfFills = 0;

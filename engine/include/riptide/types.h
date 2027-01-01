@@ -76,6 +76,8 @@ inline std::string to_string(const CancellationReason cancellationReason) {
             return "LeftoverOrder";
         case CancellationReason::OrderModification:
             return "OrderModification";
+        case CancellationReason::SelfTrade:
+            return "SelfTrade";
     }
     return "Unknown";
 }

@@ -18,7 +18,7 @@ std::optional<OrderError> OrderBook::orderValidation(Price price, Quantity quant
     return std::nullopt;
 }
 
-std::optional<OrderError> OrderBook::addOrder(Order &order) {
+std::optional<OrderError> OrderBook::addOrder(Order &order, const SelfTradeCheck& isSameTrader) {
     // Validation Steps
     if (orders.contains(order.id)) return OrderError::DuplicateId;
     if (order.initialQuantity != order.remainingQuantity) return OrderError::QuantityInvalid;
@@ -28,7 +28,7 @@ std::optional<OrderError> OrderBook::addOrder(Order &order) {
     std::optional<Price> eventPrice = order.type == OrderType::Market ? std::nullopt : std::optional(order.price);
     events.push_back(EventAccepted{order.id, order.side, order.type, order.initialQuantity, eventPrice});
 
-    matchOrders(order);
+    matchOrders(order, isSameTrader);
     if (order.remainingQuantity == 0) return std::nullopt;
 
     if (order.type==OrderType::Market || order.type==OrderType::IOC) {
@@ -69,7 +69,7 @@ std::optional<OrderError> OrderBook::cancelOrder(OrderId orderId) { // verbose f
     return std::nullopt;
 }
 
-std::optional<OrderError> OrderBook::modifyOrder(OrderId orderId, Price newPrice, Quantity newQuantity) {
+std::optional<OrderError> OrderBook::modifyOrder(OrderId orderId, Price newPrice, Quantity newQuantity, const SelfTradeCheck& isSameTrader) {
     if (!orders.contains(orderId)) return OrderError::IdNotFound;
     if (auto error = orderValidation(newPrice, newQuantity, OrderType::Limit); error.has_value()) return error;
 
@@ -88,11 +88,11 @@ std::optional<OrderError> OrderBook::modifyOrder(OrderId orderId, Price newPrice
     }
     Order replacement{orderId, order->side, order->type, newPrice, newQuantity, newQuantity};
     removeOrder(orderId, CancellationReason::OrderModification);
-    return addOrder(replacement);
+    return addOrder(replacement, isSameTrader);
 
 }
 
-void OrderBook::matchOrders(Order &incomingOrder) {
+void OrderBook::matchOrders(Order &incomingOrder, const SelfTradeCheck& isSameTrader) {
     // Add Verifications LATER
 
     std::map<Price, Level, BestFirst>& bookSide = incomingOrder.side == Side::Buy ? asks : bids;
@@ -108,10 +108,23 @@ void OrderBook::matchOrders(Order &incomingOrder) {
 
         while (incomingOrder.remainingQuantity > 0 && !bookLevel.empty()) {
             auto& order = bookLevel.front();
+
+            const bool buying = incomingOrder.side == Side::Buy;
+            if (isSameTrader && isSameTrader(incomingOrder.id, order.id)) {
+                const OrderId restingId = order.id;
+                const Quantity restingQty = order.remainingQuantity;
+
+                orders.erase(restingId);
+                bookLevel.fillFront(restingQty);
+
+                events.push_back(EventCancelled{restingId, restingQty, CancellationReason::SelfTrade});
+                events.push_back(EventBookUpdate{buying ? Side::Sell : Side::Buy, bookPrice, bookLevel.totalQuantity()});
+                continue;
+            }
+
             const Quantity qty = std::min(incomingOrder.remainingQuantity, order.remainingQuantity);
 
             // Before fillFront, which destroys the resting order if it is fully filled
-            const bool buying = incomingOrder.side == Side::Buy;
             const OrderId buyerId = buying ? incomingOrder.id : order.id;
             const OrderId sellerId = buying ? order.id : incomingOrder.id;
             events.push_back(EventFilled{incomingOrder.side, buyerId, sellerId, qty, bookPrice});

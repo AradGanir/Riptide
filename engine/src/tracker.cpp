@@ -72,6 +72,8 @@ void Tracker::onEvent(const Event& event) {
                 case CancellationReason::OrderModification:
                     cancelledOrderModification++;
                     break;
+                case CancellationReason::SelfTrade:
+                    cancelledSelfTrading++;
             }
 
             // A modify isn't the end of an order, so it doesn't count here
@@ -102,6 +104,7 @@ void Tracker::printMetrics() {
     row("By user", cancelledByUser);
     row("Leftover (market/IOC)", cancelledLeftover);
     row("Modified", cancelledOrderModification);
+    row("Self-Trading", cancelledSelfTrading);
 
     std::cout << "\n--------------- TRADING --------------\n";
     row("Fills", numberOfFills);

@@ -9,6 +9,7 @@ constexpr long long ACTIONS = 1000000;
 
 int main() {
     Simulator simulator(SEED);
+    simulator.setSettings(Settings{.SelfTradingAllowed = false});
 
     const auto start = std::chrono::steady_clock::now();
     simulator.runBook(ACTIONS);

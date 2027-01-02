@@ -18,6 +18,10 @@ struct Owner {
     ClientOrderId clientId;
 };
 
+struct Settings {
+    bool SelfTradingAllowed = false;
+};
+
 
 class Exchange {
 public:
@@ -36,9 +40,13 @@ public:
     void marketOpen();
     void sampleMetrics(std::uint64_t step) { metrics.sample(book, step); }
 
+    void setSettings(const Settings& newSettings) { settings = newSettings; }
+
 private:
     TraderNumber nextTraderNumber = 0;
     OrderId nextOrderId = 0;
+
+    Settings settings;
 
     OrderBook book;
     Tracker metrics;
